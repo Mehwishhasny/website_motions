@@ -1,0 +1,3501 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>MOTION / 09 — Interactive web effects</title>
+    <style>
+      :root {
+        --ink: #191b1a;
+        --paper: #f5f3ed;
+        --line: #dedbd2;
+        --muted: #77786e;
+        --accent: #c9ef73;
+        --dark: #151816;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        min-height: 100%;
+        background: var(--paper);
+        color: var(--ink);
+        font-family: Arial, Helvetica, sans-serif;
+      }
+      button,
+      input {
+        font: inherit;
+      }
+      button {
+        cursor: pointer;
+        border: 0;
+      }
+      button:focus-visible,
+      input:focus-visible {
+        outline: 2px solid #8ba341;
+        outline-offset: 4px;
+      }
+      button:disabled {
+        opacity: 0.4;
+        cursor: default;
+      }
+      button,
+      canvas {
+        touch-action: manipulation;
+      }
+      header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-bottom: 1px solid var(--line);
+        padding: 17px 4vw;
+        gap: 15px;
+      }
+      .brand {
+        font-size: 20px;
+        font-weight: 900;
+        letter-spacing: -1.7px;
+      }
+      .brand span {
+        font-weight: 400;
+        color: #8c8c7f;
+      }
+      .header-note,
+      .eyebrow,
+      .micro {
+        font-size: 10px;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        font-weight: 600;
+      }
+      .header-note {
+        color: var(--muted);
+      }
+      .btn {
+        background: transparent;
+        color: inherit;
+        border: 1px solid var(--line);
+        border-radius: 100px;
+        padding: 10px 15px;
+        font-size: 12px;
+        white-space: nowrap;
+        transition: 0.2s;
+      }
+      .btn:hover {
+        background: #e7e5dd;
+      }
+      .btn.primary {
+        background: var(--ink);
+        color: #fff;
+        border-color: var(--ink);
+      }
+      main {
+        max-width: 1540px;
+        margin: auto;
+        padding: 30px 4vw 24px;
+      }
+      .intro {
+        display: flex;
+        justify-content: space-between;
+        align-items: end;
+        margin-bottom: 23px;
+        gap: 20px;
+      }
+      .intro h1 {
+        font-size: clamp(38px, 5.6vw, 82px);
+        line-height: 0.92;
+        letter-spacing: -0.075em;
+        margin: 8px 0 0;
+        font-weight: 500;
+      }
+      .intro h1 em {
+        font-family: Georgia, serif;
+        font-weight: 400;
+        letter-spacing: -0.09em;
+      }
+      .intro p {
+        max-width: 340px;
+        font-size: 13px;
+        line-height: 1.6;
+        color: var(--muted);
+        margin: 0;
+      }
+      .layout {
+        display: grid;
+        grid-template-columns: 220px minmax(0, 1fr);
+        gap: 24px;
+      }
+      .sidebar {
+        border-top: 1px solid var(--line);
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+      }
+      .navitem {
+        display: grid;
+        grid-template-columns: 27px 1fr 17px;
+        align-items: center;
+        text-align: left;
+        padding: 13px 9px;
+        background: transparent;
+        color: var(--ink);
+        border-bottom: 1px solid var(--line);
+        font-size: 13px;
+        min-height: 46px;
+      }
+      .navitem:hover {
+        background: #e9e7df;
+      }
+      .navitem.active {
+        background: var(--ink);
+        color: #fff;
+        border-radius: 5px;
+        border-color: transparent;
+      }
+      .navitem .n {
+        font-size: 10px;
+        font-family: monospace;
+        opacity: 0.6;
+      }
+      .navitem .arr {
+        font-size: 13px;
+        text-align: right;
+        opacity: 0.35;
+      }
+      .navitem.active .arr {
+        opacity: 1;
+        color: var(--accent);
+      }
+      .sidebar .micro {
+        margin: 16px 8px;
+        color: var(--muted);
+        line-height: 1.6;
+      }
+      .demo {
+        min-width: 0;
+      }
+      .stage {
+        position: relative;
+        isolation: isolate;
+        overflow: hidden;
+        border-radius: 9px;
+        background: #1a2423;
+        aspect-ratio: 16/9;
+        min-height: 300px;
+        user-select: none;
+        container-type: size;
+        touch-action: none;
+      }
+      .stage canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+        position: absolute;
+        inset: 0;
+      }
+      .stage-top,
+      .stage-bottom {
+        position: absolute;
+        left: 0;
+        right: 0;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        z-index: 30;
+        color: white;
+        padding: 18px 21px;
+        pointer-events: none;
+        mix-blend-mode: difference;
+      }
+      .stage-top {
+        top: 0;
+      }
+      .stage-bottom {
+        bottom: 0;
+      }
+      .stage-top b,
+      .stage-bottom b {
+        font-size: 10px;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        font-weight: 500;
+      }
+      .stage-bottom .hint {
+        font-size: 11px;
+        letter-spacing: 0.04em;
+      }
+      .scene {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+      .foot {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        padding: 15px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      .foot h2 {
+        font-weight: 500;
+        letter-spacing: -0.04em;
+        font-size: 27px;
+        margin: 0 0 4px;
+      }
+      .foot p {
+        font-size: 12px;
+        line-height: 1.4;
+        margin: 0;
+        color: var(--muted);
+      }
+      .actions {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+        flex-wrap: wrap;
+        justify-content: end;
+      }
+      .small {
+        padding: 9px 12px;
+      }
+      .progress {
+        display: flex;
+        gap: 3px;
+        margin-top: 12px;
+      }
+      .progress i {
+        height: 2px;
+        background: #dedbd2;
+        flex: 1;
+      }
+      .progress i.on {
+        background: #242822;
+      }
+      .footerline {
+        display: flex;
+        justify-content: space-between;
+        font-size: 10px;
+        color: var(--muted);
+        margin-top: 13px;
+        letter-spacing: 0.09em;
+        text-transform: uppercase;
+      }
+      .stage .simcursor {
+        position: absolute;
+        width: 20px;
+        height: 25px;
+        z-index: 40;
+        pointer-events: none;
+        filter: drop-shadow(0 1px 2px #0008);
+        display: none;
+        transform: translate(-2px, -2px);
+      }
+      .stage .simcursor:after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: white;
+        clip-path: polygon(
+          0 0,
+          0 83%,
+          28% 63%,
+          45% 100%,
+          60% 92%,
+          43% 57%,
+          75% 57%
+        );
+      }
+      .stage .simcursor:before {
+        content: "";
+        position: absolute;
+        inset: -2px;
+        background: #222;
+        clip-path: polygon(
+          0 0,
+          0 87%,
+          29% 68%,
+          46% 100%,
+          66% 94%,
+          49% 60%,
+          80% 60%
+        );
+      }
+      .record-exit {
+        display: none;
+        position: fixed;
+        right: 18px;
+        top: 18px;
+        z-index: 100;
+        background: #161816b5;
+        color: white;
+        border: 1px solid #ffffff60;
+        backdrop-filter: blur(10px);
+      }
+      body.record {
+        background: #151816;
+        overflow: hidden;
+      }
+      body.record header,
+      body.record .intro,
+      body.record .sidebar,
+      body.record .foot,
+      body.record .progress,
+      body.record .footerline {
+        display: none;
+      }
+      body.record main {
+        padding: 0;
+        max-width: none;
+      }
+      body.record .layout {
+        display: block;
+      }
+      body.record .stage {
+        height: 100dvh;
+        width: 100vw;
+        aspect-ratio: auto;
+        border-radius: 0;
+        min-height: 0;
+      }
+      body.record .record-exit {
+        display: block;
+        opacity: 0.18;
+      }
+      body.record .record-exit:hover {
+        opacity: 1;
+      }
+      body.record .stage-top,
+      body.record .stage-bottom {
+        padding: 24px 30px;
+      }
+      .stage .hero-type {
+        font-family: Georgia, serif;
+        font-weight: 400;
+        letter-spacing: -0.07em;
+        line-height: 0.86;
+        font-size: clamp(44px, 10cqw, 132px);
+        margin: 0;
+      }
+      .overlay-copy {
+        position: absolute;
+        left: 8%;
+        top: 22%;
+        z-index: 4;
+        pointer-events: none;
+      }
+      .overlay-copy .micro {
+        margin-bottom: 12px;
+        display: block;
+      }
+      .art {
+        background-size: cover;
+        background-position: center;
+      }
+      .center {
+        display: grid;
+        place-items: center;
+      }
+      .trail-scene {
+        background: #e7e2d7;
+        cursor: crosshair;
+        color: #202520;
+      }
+      .trail-scene .hero-type {
+        font-size: clamp(44px, 11cqw, 150px);
+        text-align: center;
+        position: relative;
+        z-index: 1;
+      }
+      .trail-scene .hero-type em {
+        font-weight: 400;
+        color: #747b61;
+      }
+      .trail-caption {
+        position: absolute;
+        bottom: 18%;
+        font-size: 10px;
+        letter-spacing: 0.19em;
+        text-transform: uppercase;
+      }
+      .trail-pic {
+        position: absolute;
+        width: 20%;
+        height: 43%;
+        max-width: 240px;
+        max-height: 320px;
+        pointer-events: none;
+        z-index: 3;
+        border: 4px solid #f1ece3;
+        box-shadow: 0 16px 35px #1c241f40;
+        animation: trail 1.45s cubic-bezier(0.16, 0.8, 0.3, 1) forwards;
+        transform: translate(-50%, -50%) rotate(var(--r)) scale(0.65);
+      }
+      @keyframes trail {
+        0% {
+          opacity: 0;
+          transform: translate(-50%, -42%) rotate(var(--r)) scale(0.65);
+        }
+        15%,
+        55% {
+          opacity: 1;
+          transform: translate(-50%, -50%) rotate(var(--r)) scale(1);
+        }
+        100% {
+          opacity: 0;
+          transform: translate(-50%, -75%) rotate(var(--r)) scale(0.94);
+        }
+      }
+      .book-scene {
+        background: radial-gradient(ellipse at center, #5e675a, #202b25 80%);
+        perspective: 1500px;
+        color: white;
+      }
+      .book {
+        position: absolute;
+        left: 50%;
+        top: 49%;
+        width: 73%;
+        height: 70%;
+        transform: translate(-50%, -50%) rotateX(7deg);
+        transform-style: preserve-3d;
+        filter: drop-shadow(0 28px 25px #0008);
+      }
+      .book-half,
+      .leaf,
+      .leaf-face {
+        position: absolute;
+        top: 0;
+        width: 50%;
+        height: 100%;
+        background: #f3ede0;
+        overflow: hidden;
+      }
+      .book-half.left {
+        left: 0;
+        border-radius: 5px 0 0 5px;
+        box-shadow: inset -16px 0 24px -16px #302419a0;
+      }
+      .book-half.right {
+        left: 50%;
+        border-radius: 0 5px 5px 0;
+        box-shadow: inset 16px 0 24px -16px #302419a0;
+      }
+      .leaf {
+        left: 50%;
+        overflow: visible;
+        background: none;
+        transform-origin: left center;
+        transform-style: preserve-3d;
+        transition: transform 1.1s cubic-bezier(0.55, 0.03, 0.2, 1);
+        z-index: 3;
+      }
+      .leaf-face {
+        width: 100%;
+        left: 0;
+        backface-visibility: hidden;
+        border-radius: 0 5px 5px 0;
+        box-shadow: inset 15px 0 22px -12px #34261980;
+      }
+      .leaf-face.back {
+        transform: rotateY(180deg);
+        border-radius: 5px 0 0 5px;
+      }
+      .leaf.flipped {
+        transform: rotateY(-180deg);
+      }
+      .page-content {
+        height: 100%;
+        padding: 9%;
+        color: #292921;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+      .page-content h3 {
+        font-family: Georgia, serif;
+        font-weight: 400;
+        font-size: clamp(16px, 4cqw, 53px);
+        letter-spacing: -0.06em;
+        line-height: 0.92;
+        margin: 5% 0;
+      }
+      .page-content .page-img {
+        height: 57%;
+        min-height: 0;
+      }
+      .page-content p {
+        font-size: clamp(6px, 1cqw, 12px);
+        line-height: 1.4;
+        margin: 5px 0;
+      }
+      .page-content .micro {
+        font-size: clamp(5px, 0.8cqw, 10px);
+      }
+      .book-control {
+        position: absolute;
+        bottom: 8%;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 5;
+        display: flex;
+        gap: 8px;
+      }
+      .scene-button {
+        background: #ffffff19;
+        color: white;
+        border: 1px solid #ffffff65;
+        border-radius: 100px;
+        padding: 9px 17px;
+        font-size: 11px;
+        backdrop-filter: blur(8px);
+      }
+      .scene-button:hover {
+        background: #ffffff35;
+      }
+      .glass-scene {
+        background: #172d36;
+        cursor: crosshair;
+      }
+      .glass-scene .glass-bg {
+        position: absolute;
+        inset: 0;
+        filter: saturate(0.8);
+      }
+      .glass-scene .hero-type {
+        color: white;
+        font-size: 11cqw;
+      }
+      .glass-lens {
+        position: absolute;
+        width: 27%;
+        height: 26%;
+        min-width: 75px;
+        min-height: 54px;
+        border-radius: 34% 40% 35% 37% / 45% 40% 60% 55%;
+        transform: translate(-50%, -50%);
+        z-index: 5;
+        overflow: hidden;
+        border: 1px solid #ffffffad;
+        box-shadow:
+          inset 4px 5px 10px #fff8,
+          inset -5px -8px 12px #081b2355,
+          0 15px 24px #0003;
+        backdrop-filter: blur(4px) saturate(1.5);
+        background: #ffffff0f;
+        pointer-events: none;
+      }
+      .glass-lens .refract {
+        position: absolute;
+        inset: -20%;
+        background-repeat: no-repeat;
+        filter: saturate(1.2);
+        opacity: 0.84;
+      }
+      .glass-lens:after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        background: linear-gradient(
+          145deg,
+          #fff6,
+          transparent 30%,
+          transparent 60%,
+          #fff3
+        );
+        box-shadow: inset 0 2px 3px #fff9;
+      }
+      .glass-dock {
+        position: absolute;
+        left: 50%;
+        bottom: 15%;
+        transform: translateX(-50%);
+        display: flex;
+        gap: 7px;
+        padding: 9px;
+        border: 1px solid #ffffff68;
+        box-shadow:
+          inset 1px 1px 5px #fff5,
+          0 10px 30px #0003;
+        border-radius: 40px;
+        background: #ffffff17;
+        backdrop-filter: blur(15px) saturate(1.5);
+        z-index: 7;
+      }
+      .glass-dock button {
+        background: #ffffff17;
+        color: white;
+        border-radius: 30px;
+        padding: 10px 15px;
+        transition: 0.3s;
+      }
+      .glass-dock button:hover,
+      .glass-dock button.sel {
+        background: #ffffff70;
+        transform: scale(1.12);
+        color: #172d36;
+      }
+      .exploded-scene {
+        background: radial-gradient(ellipse at 65% 45%, #f0e9d7, #b8ad99);
+        color: #282820;
+      }
+      .exploded-scene .hero-type {
+        font-size: 7.7cqw;
+      }
+      .exploded-scene .overlay-copy {
+        top: 19%;
+        left: 7%;
+      }
+      .exploded-scene .micro {
+        color: #545248;
+      }
+      .assembly {
+        position: absolute;
+        inset: 0;
+        perspective: 900px;
+        pointer-events: none;
+      }
+      .part {
+        position: absolute;
+        width: 30%;
+        height: 46%;
+        left: 61%;
+        top: 47%;
+        transition: transform 0.85s cubic-bezier(0.2, 0.8, 0.2, 1);
+        filter: drop-shadow(0 8px 8px #2a201e44);
+        transform-origin: 50% 50%;
+        display: grid;
+        place-items: center;
+      }
+      .part svg {
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+      }
+      .part .part-label {
+        position: absolute;
+        top: 99%;
+        left: 50%;
+        transform: translateX(-50%);
+        font-size: 9px;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        white-space: nowrap;
+        opacity: 0;
+        transition: opacity 0.4s;
+      }
+      .explode-range {
+        position: absolute;
+        left: 7%;
+        bottom: 17%;
+        width: 28%;
+        z-index: 8;
+      }
+      .range {
+        width: 100%;
+        accent-color: #27332c;
+        cursor: ew-resize;
+        touch-action: auto;
+      }
+      .range-note {
+        display: flex;
+        justify-content: space-between;
+        font-size: 9px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        margin-bottom: 6px;
+      }
+      .spiral-scene {
+        background: radial-gradient(ellipse at center, #353e35, #111a16 75%);
+        color: #eee8d7;
+        perspective: 900px;
+        cursor: grab;
+      }
+      .spiral-scene:active {
+        cursor: grabbing;
+      }
+      .spiral-copy {
+        position: absolute;
+        left: 7%;
+        top: 20%;
+        z-index: 10;
+        pointer-events: none;
+      }
+      .spiral-copy .hero-type {
+        font-size: 7cqw;
+      }
+      .spiral-card {
+        position: absolute;
+        left: 58%;
+        top: 50%;
+        width: 20%;
+        height: 45%;
+        border: 1px solid #e6e3d7a0;
+        box-shadow: 0 8px 25px #0007;
+        transform-origin: center;
+        will-change: transform;
+        overflow: hidden;
+      }
+      .spiral-card span {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        background: linear-gradient(transparent, #0009);
+        color: white;
+        padding: 22px 9px 8px;
+        font-size: 10px;
+        letter-spacing: 0.08em;
+      }
+      .accordion-scene {
+        background: #1b201d;
+        padding: 12% 6% 11%;
+        color: white;
+      }
+      .acc {
+        display: flex;
+        height: 100%;
+        gap: 6px;
+      }
+      .acc-item {
+        position: relative;
+        flex: 1;
+        min-width: 0;
+        border-radius: 4px;
+        overflow: hidden;
+        transition: flex 0.7s cubic-bezier(0.18, 0.8, 0.2, 1);
+        cursor: pointer;
+        text-align: left;
+        background-size: cover;
+        background-position: center;
+        color: white;
+        padding: 0;
+      }
+      .acc-item.on,
+      .acc-item:hover,
+      .acc-item:focus-visible {
+        flex: 4;
+      }
+      .acc-item:after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(transparent 55%, #0009);
+      }
+      .acc-item span {
+        position: absolute;
+        z-index: 1;
+        bottom: 12px;
+        left: 12px;
+        font-size: 10px;
+        white-space: nowrap;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+      }
+      .acc-item b {
+        display: block;
+        font-family: Georgia, serif;
+        font-weight: 400;
+        font-size: clamp(14px, 3cqw, 38px);
+        margin: 4px 0 0;
+        opacity: 0;
+        transition: opacity 0.4s;
+        white-space: nowrap;
+      }
+      .acc-item.on b,
+      .acc-item:hover b,
+      .acc-item:focus-visible b {
+        opacity: 1;
+      }
+      .accordion-title {
+        position: absolute;
+        top: 9%;
+        left: 6%;
+        font:
+          400 4cqw Georgia,
+          serif;
+        letter-spacing: -0.05em;
+      }
+      .pour-range {
+        position: absolute;
+        bottom: 12%;
+        left: 34%;
+        width: 32%;
+        z-index: 6;
+        accent-color: #e8cda3;
+      }
+      .canvas-button {
+        position: absolute;
+        bottom: 13%;
+        right: 7%;
+        z-index: 8;
+      }
+      .stage [hidden] {
+        display: none !important;
+      }
+      @media (max-width: 900px) {
+        .layout {
+          grid-template-columns: 1fr;
+          gap: 12px;
+        }
+        .sidebar {
+          flex-direction: row;
+          overflow-x: auto;
+          gap: 6px;
+          padding: 8px 0;
+          border: 0;
+          scrollbar-width: thin;
+        }
+        .navitem {
+          min-width: max-content;
+          display: flex;
+          gap: 7px;
+          border: 1px solid var(--line);
+          border-radius: 5px;
+          padding: 9px 12px;
+          min-height: 36px;
+        }
+        .navitem .arr,
+        .sidebar .micro {
+          display: none;
+        }
+        .intro p {
+          display: none;
+        }
+        .intro {
+          margin-bottom: 8px;
+        }
+        main {
+          padding-top: 20px;
+        }
+        .stage {
+          min-height: 280px;
+        }
+        .footerline {
+          font-size: 9px;
+        }
+      }
+      @media (max-width: 550px) {
+        header {
+          padding: 12px 4vw;
+        }
+        .header-note {
+          display: none;
+        }
+        .intro h1 {
+          font-size: 48px;
+        }
+        .stage {
+          aspect-ratio: 4/5;
+          min-height: 0;
+        }
+        .foot {
+          align-items: start;
+          flex-direction: column;
+        }
+        .foot h2 {
+          font-size: 23px;
+        }
+        .actions {
+          justify-content: start;
+        }
+        .stage-top,
+        .stage-bottom {
+          padding: 13px 12px;
+        }
+        .stage-top b,
+        .stage-bottom b,
+        .stage-bottom .hint {
+          font-size: 9px;
+        }
+        .book {
+          width: 92%;
+          height: 54%;
+        }
+        .book-control {
+          bottom: 17%;
+        }
+        .spiral-card {
+          width: 31%;
+          height: 31%;
+          left: 58%;
+        }
+        .spiral-copy {
+          top: 14%;
+        }
+        .exploded-scene .overlay-copy {
+          top: 12%;
+        }
+        .part {
+          width: 43%;
+          left: 50%;
+          top: 52%;
+        }
+        .explode-range {
+          width: 60%;
+          bottom: 14%;
+        }
+        .trail-pic {
+          width: 35%;
+          height: 30%;
+        }
+        .accordion-scene {
+          padding: 22% 4% 18%;
+        }
+        .acc {
+          gap: 3px;
+        }
+        .acc-item.on,
+        .acc-item:hover {
+          flex: 5;
+        }
+        .acc-item span {
+          left: 5px;
+          bottom: 9px;
+          font-size: 8px;
+        }
+        .accordion-title {
+          top: 12%;
+          font-size: 7cqw;
+        }
+        .glass-dock button {
+          padding: 8px 9px;
+        }
+        .glass-lens {
+          width: 39%;
+          height: 19%;
+        }
+        .stage .hero-type {
+          font-size: 13cqw;
+        }
+        .stage .spiral-copy .hero-type {
+          font-size: 10cqw;
+        }
+        .stage .exploded-scene .hero-type {
+          font-size: 10cqw;
+        }
+        .pour-range {
+          left: 20%;
+          width: 60%;
+        }
+        .record-exit {
+          top: 8px;
+          right: 8px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .acc-item,
+        .part,
+        .leaf {
+          transition-duration: 0.2s;
+        }
+        .trail-pic {
+          animation-duration: 0.7s;
+        }
+      }
+      .stage-top,
+      .stage-bottom {
+        mix-blend-mode: normal;
+      }
+      .stage-top b,
+      .stage-bottom b,
+      .stage-bottom .hint {
+        background: #141a1bb0;
+        color: #fff;
+        border: 1px solid #ffffff26;
+        padding: 6px 9px;
+        border-radius: 3px;
+        backdrop-filter: blur(5px);
+      }
+      .stage-bottom .hint {
+        font-size: 10px;
+      }
+      .stage:focus {
+        outline: none;
+      }
+      .spiral-copy {
+        z-index: 24;
+      }
+      .book {
+        filter: none;
+        box-shadow: 0 28px 45px #0007;
+      }
+      .acc-item:hover:not(.on) {
+        flex: 1;
+      }
+      .acc-item:focus-visible:not(.on) {
+        flex: 1;
+      }
+      .acc-item:hover:not(.on) b,
+      .acc-item:focus-visible:not(.on) b {
+        opacity: 0;
+      }
+      @media (min-width: 901px) {
+        .stage {
+          max-height: 65vh;
+        }
+        body.record .stage {
+          max-height: none;
+        }
+      }
+      @media (max-width: 550px) {
+        .stage-top b,
+        .stage-bottom b,
+        .stage-bottom .hint {
+          padding: 5px 6px;
+          font-size: 8px;
+        }
+      }
+
+      /* Real-world editorial concepts */
+      .menu-page {
+        padding: 8% 9%;
+        justify-content: flex-start;
+        background: linear-gradient(110deg, #f7f1e5, #eae0cd);
+        gap: 0;
+        color: #354333;
+      }
+      .menu-page .menu-brand {
+        letter-spacing: 0.15em;
+        color: #6b7761;
+        font-size: clamp(6px, 1cqw, 11px);
+      }
+      .menu-page h3 {
+        font-size: clamp(17px, 3.55cqw, 45px);
+        line-height: 1.03;
+        margin: 6% 0 3%;
+        letter-spacing: -0.045em;
+      }
+      .menu-section {
+        font-size: clamp(6px, 0.83cqw, 10px);
+        letter-spacing: 0.14em;
+        color: #827557;
+        border-bottom: 1px solid #b5b29d;
+        padding-bottom: 5%;
+      }
+      .menu-items {
+        display: flex;
+        flex-direction: column;
+        gap: 8%;
+        flex: 1;
+        padding-top: 5%;
+      }
+      .dish-title {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 5px;
+        font-family: Georgia, serif;
+        font-size: clamp(8px, 1.5cqw, 18px);
+        line-height: 1.1;
+      }
+      .dish-title b {
+        font-weight: 400;
+      }
+      .dish-title span {
+        color: #72794e;
+        font-size: 0.88em;
+      }
+      .menu-page .dish p {
+        font-size: clamp(6px, 1.03cqw, 12px);
+        line-height: 1.25;
+        margin: 3px 0 0;
+        color: #6b6859;
+      }
+      .menu-footer {
+        border-top: 1px solid #b5b29d;
+        padding-top: 4%;
+        font-size: clamp(6px, 0.85cqw, 10px);
+        font-style: italic;
+        color: #76745b;
+      }
+      .acc-item small {
+        display: none;
+        white-space: normal;
+        text-transform: none;
+        letter-spacing: 0;
+        margin-top: 5px;
+        font-size: 10px;
+      }
+      .acc-item.on small {
+        display: block;
+      }
+      .acc-item b {
+        white-space: normal;
+        line-height: 1.05;
+      }
+      .acc-item span {
+        right: 8px;
+      }
+      .accordion-title {
+        font-size: clamp(14px, 3.3cqw, 42px);
+      }
+      .spiral-card span {
+        font-size: clamp(6px, 0.95cqw, 11px);
+      }
+      .exploded-scene .overlay-copy .hero-type {
+        font-size: clamp(25px, 5.2cqw, 72px);
+      }
+      @media (max-width: 550px) {
+        .menu-page {
+          padding: 8% 6%;
+        }
+        .menu-page h3 {
+          font-size: clamp(14px, 4.4cqw, 25px);
+        }
+        .menu-page .dish p {
+          font-size: clamp(7px, 2cqw, 10px);
+        }
+        .dish-title {
+          font-size: clamp(9px, 2.45cqw, 13px);
+        }
+        .menu-page .menu-brand,
+        .menu-section,
+        .menu-footer {
+          font-size: clamp(6px, 1.7cqw, 9px);
+        }
+        .menu-items {
+          gap: 7%;
+        }
+        .acc-item small {
+          font-size: 8px;
+        }
+        .acc-item span {
+          left: 6px;
+          right: 4px;
+        }
+        .accordion-title {
+          font-size: clamp(14px, 5cqw, 24px);
+        }
+      }
+
+      .stage-top #stageIndex {
+        display: none;
+      }
+      .stage-top #stageBrand {
+        letter-spacing: 0.12em;
+      }
+      .stage-bottom .hint {
+        font-size: 10px;
+      }
+      .intro .eyebrow {
+        display: none;
+      }
+      .intro h1 {
+        margin-top: 0;
+      }
+      .spiral-copy .hero-type {
+        font-size: 6cqw;
+      }
+      .spiral-card {
+        background-size: cover;
+        background-position: center;
+      }
+      .acc-item {
+        background-size: cover;
+        background-position: center;
+      }
+      .acc-item:after {
+        background: linear-gradient(transparent 35%, #000b);
+      }
+      .accordion-title {
+        letter-spacing: -0.035em;
+      }
+      .pour-range {
+        left: 7%;
+        width: 38%;
+        bottom: 12%;
+      }
+      .stage-top #stageBrand {
+        opacity: 0.9;
+      }
+      .spiral-scene {
+        background: radial-gradient(ellipse at center, #3f3936, #151515 78%);
+      }
+      @media (max-width: 550px) {
+        .stage .spiral-copy .hero-type {
+          font-size: 9cqw;
+        }
+        .pour-range {
+          left: 9%;
+          width: 36%;
+        }
+        .acc-item.on b {
+          font-size: 19px;
+        }
+        .acc-item.on small {
+          font-size: 9px;
+        }
+        .stage-bottom .hint {
+          font-size: 8px;
+        }
+      }
+
+      .silk-controls {
+        position: absolute;
+        right: 3%;
+        bottom: 3%;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        z-index: 12;
+        background: #f9f4ebdf;
+        color: #332d29;
+        border: 1px solid #fff8;
+        border-radius: 40px;
+        padding: 4px 8px;
+        box-shadow: 0 4px 14px #0002;
+      }
+      .silk-controls button {
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        background: #fff8;
+        color: #322925;
+        font-size: 23px;
+        line-height: 1;
+        padding: 0;
+      }
+      .silk-controls span {
+        font-size: 10px;
+        letter-spacing: 0.08em;
+        white-space: nowrap;
+      }
+      .optical-scene {
+        background: #e7e4dc;
+        color: #202926;
+      }
+      .optical-scene .glass-bg {
+        left: 47%;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        background-color: #c8d0ca;
+        background-size: cover;
+        background-position: center;
+        filter: none;
+      }
+      .optical-copy {
+        position: absolute;
+        left: 5%;
+        top: 12%;
+        width: 39%;
+        z-index: 3;
+        pointer-events: none;
+      }
+      .optical-copy .micro {
+        font-size: clamp(8px, 1.25cqw, 13px);
+        color: #4f625a;
+      }
+      .optical-copy h2 {
+        font-family: Georgia, serif;
+        font-weight: 400;
+        font-size: 8cqw;
+        line-height: 0.94;
+        margin: 5cqw 0 2cqw;
+        letter-spacing: -0.05em;
+      }
+      .optical-copy p {
+        font-size: clamp(9px, 1.7cqw, 16px);
+        line-height: 1.4;
+        max-width: 260px;
+        color: #535e54;
+      }
+      .optical-name {
+        font-family: Georgia, serif;
+        font-size: 2.8cqw;
+        margin-top: 3cqw;
+      }
+      .optical-caption {
+        font-size: clamp(8px, 1.35cqw, 13px);
+        color: #535e54;
+      }
+      .optical-scene .glass-dock {
+        left: 74%;
+        bottom: 6%;
+        background: #25372e35;
+      }
+      .optical-scene .glass-dock button {
+        padding: 7px 12px;
+      }
+      .optical-scene .glass-lens {
+        width: 25%;
+        height: 28%;
+      }
+
+      /* Illustrated restaurant menu: photographs travel with each turning leaf. */
+      .book-scene .book {
+        width: 84%;
+        height: 79%;
+        top: 48%;
+      }
+      .book-scene .book-control {
+        bottom: 4%;
+      }
+      .menu-page {
+        padding: 5.5% 7%;
+        overflow: hidden;
+      }
+      .menu-page h3 {
+        font-size: clamp(15px, 3.2cqw, 37px);
+        margin: 3% 0 2%;
+        line-height: 1.02;
+      }
+      .menu-section {
+        padding-bottom: 2.5%;
+      }
+      .menu-photo {
+        display: block;
+        flex: 0 0 30%;
+        min-height: 0;
+        width: 100%;
+        margin: 3% 0 0;
+        background-size: cover;
+        background-position: center;
+        overflow: hidden;
+        border-radius: 3px;
+      }
+      .menu-photo img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center;
+      }
+      .menu-items {
+        flex: 1;
+        min-height: 0;
+        gap: 0;
+        padding-top: 3%;
+        justify-content: space-evenly;
+      }
+      .menu-page .dish p {
+        font-size: clamp(7px, 0.95cqw, 11px);
+        line-height: 1.15;
+        margin: 2px 0 0;
+      }
+      .dish-title {
+        font-size: clamp(9px, 1.42cqw, 16px);
+        line-height: 1.06;
+      }
+      .menu-footer {
+        padding-top: 2%;
+        font-size: clamp(6px, 0.8cqw, 9px);
+        flex-shrink: 0;
+      }
+      .menu-page .menu-brand,
+      .menu-section {
+        font-size: clamp(6px, 0.85cqw, 10px);
+      }
+      @media (max-width: 550px) {
+        .book-scene .book {
+          width: 94%;
+          height: 65%;
+          top: 47%;
+        }
+        .book-scene .book-control {
+          bottom: 11%;
+        }
+        .menu-page {
+          padding: 6% 6%;
+        }
+        .menu-page h3 {
+          font-size: clamp(13px, 4.3cqw, 23px);
+        }
+        .menu-photo {
+          flex-basis: 30%;
+        }
+        .dish-title {
+          font-size: clamp(9px, 2.45cqw, 13px);
+        }
+        .menu-page .dish p {
+          font-size: clamp(7px, 1.9cqw, 10px);
+        }
+        .menu-page .menu-brand,
+        .menu-section,
+        .menu-footer {
+          font-size: clamp(6px, 1.6cqw, 9px);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="brand">MOTION<span> / 09</span></div>
+      <div class="header-note">A collection of interactive experiences</div>
+      <button class="btn" id="record">⛶ &nbsp; Recording mode</button>
+    </header>
+    <main>
+      <section class="intro">
+        <div>
+          <div class="eyebrow">Nine ways to experience the web</div>
+          <h1>Make the web <em>move.</em></h1>
+        </div>
+        <p>
+          Explore nine distinct brand experiences, each brought to life through
+          motion.
+        </p>
+      </section>
+      <div class="layout">
+        <nav class="sidebar" id="nav" aria-label="Effects"></nav>
+        <section class="demo">
+          <div
+            class="stage"
+            id="stage"
+            tabindex="0"
+            aria-label="Interactive effect"
+          >
+            <div id="scene" class="scene"></div>
+            <div class="stage-top">
+              <b id="stageBrand">VÉRA OPTICS</b><b id="stageIndex">01 — 09</b>
+            </div>
+            <div class="stage-bottom">
+              <b id="stageName">Glass shatter</b
+              ><span class="hint" id="hint"></span>
+            </div>
+            <i class="simcursor" id="simcursor"></i>
+          </div>
+          <div class="foot">
+            <div>
+              <h2 id="name"></h2>
+              <p id="description"></p>
+            </div>
+            <div class="actions">
+              <button class="btn small" id="prev" aria-label="Previous effect">
+                ←</button
+              ><button class="btn small" id="next" aria-label="Next effect">
+                →</button
+              ><button class="btn small" id="reset">↺ Reset</button
+              ><button class="btn small" id="play">▷ Replay</button
+              ><button class="btn primary small" id="playAll">
+                ▶ Play all
+              </button>
+            </div>
+          </div>
+          <div class="progress" id="progress"></div>
+        </section>
+      </div>
+    </main>
+    <button class="btn record-exit" id="exitRecord">
+      Exit recording · Esc
+    </button>
+    <script>
+      "use strict";
+      const $ = (id) => document.getElementById(id),
+        stage = $("stage"),
+        scene = $("scene"),
+        cursor = $("simcursor");
+      const effects = [
+        [
+          "Glass Shatter",
+          "An exploration of form and fragility.",
+          "CLICK / TAP TO REVEAL",
+        ],
+        [
+          "Silk Page",
+          "Discover timeless silhouettes from Maison Lune’s new collection.",
+          "SWIPE / TAP TO CHANGE COLLECTION",
+        ],
+        [
+          "Pour-on-Scroll",
+          "Slow mornings, freshly roasted coffee and a moment to yourself.",
+          "SCROLL TO POUR",
+        ],
+        [
+          "Photo Trail",
+          "A travel journal for the endlessly curious.",
+          "MOVE / SWIPE TO EXPLORE",
+        ],
+        [
+          "Book Flip",
+          "Seasonal Mediterranean plates, made for sharing.",
+          "TURN THE MENU PAGE",
+        ],
+        [
+          "Liquid Glass",
+          "Discover optical frames through a moving glass lens.",
+          "MOVE THE GLASS LENS",
+        ],
+        [
+          "Exploded View",
+          "Discover the craftsmanship behind every frame.",
+          "SCROLL / DRAG TO EXPLORE",
+        ],
+        [
+          "Spiral Gallery",
+          "A photographic collection of people, places and passing moments.",
+          "SCROLL / DRAG TO ROTATE",
+        ],
+        [
+          "Image Accordion",
+          "Explore iconic places around the world.",
+          "HOVER / TAP TO EXPAND",
+        ],
+      ];
+      const palettes = [
+        ["#c0c9bd", "#d9c5a0", "#747e68", "#313c34", "#eddfb9"],
+        ["#d2b4a0", "#e8d2ac", "#b98564", "#5f443a", "#f5e0bc"],
+        ["#72929c", "#b7c9c0", "#557b7d", "#243e46", "#e9d9b5"],
+        ["#c4b8a0", "#efe3c8", "#95876b", "#52493b", "#fff2c7"],
+        ["#acb7a0", "#e4d9ba", "#748167", "#334539", "#e8d9aa"],
+        ["#b39da9", "#e3c4b1", "#8a697c", "#40394b", "#f4d7b0"],
+        ["#afc2c9", "#d5deda", "#8297a2", "#384b5d", "#f8e6bb"],
+        ["#c4ab81", "#e4c596", "#ad7c4d", "#59402e", "#f8e4b1"],
+      ];
+      const artNames = [
+        "Mountain Hideaway",
+        "Desert Retreat",
+        "Coastal Escape",
+        "Highland Lodge",
+        "Forest Sanctuary",
+        "Sunset Valley",
+        "Alpine Stay",
+        "Golden Dunes",
+      ];
+      function rng(seed) {
+        return () => {
+          seed = (seed * 1664525 + 1013904223) >>> 0;
+          return seed / 4294967296;
+        };
+      }
+      // Original, deterministic landscape artwork. No network dependency.
+      function makeArt(i) {
+        let [sky, light, mid, dark, sun] = palettes[i],
+          r = rng(i + 88),
+          c = document.createElement("canvas");
+        c.width = 900;
+        c.height = 1100;
+        let x = c.getContext("2d"),
+          w = c.width,
+          h = c.height;
+        let g = x.createLinearGradient(0, 0, 0, h);
+        g.addColorStop(0, sky);
+        g.addColorStop(0.65, light);
+        g.addColorStop(1, mid);
+        x.fillStyle = g;
+        x.fillRect(0, 0, w, h);
+        let sx = 160 + r() * 580,
+          sy = 190 + r() * 190;
+        let halo = x.createRadialGradient(sx, sy, 8, sx, sy, 180);
+        halo.addColorStop(0, sun + "d0");
+        halo.addColorStop(1, sun + "00");
+        x.fillStyle = halo;
+        x.fillRect(0, 0, w, h);
+        x.fillStyle = sun;
+        x.beginPath();
+        x.arc(sx, sy, 62 + i * 3, 0, Math.PI * 2);
+        x.fill();
+        for (let j = 0; j < 6; j++) {
+          let baseline = 420 + j * 115,
+            amp = 95 + j * 12;
+          x.beginPath();
+          x.moveTo(0, h);
+          x.lineTo(0, baseline);
+          for (let k = 0; k <= w; k += 6) {
+            let y =
+              baseline +
+              Math.sin(k / (100 + j * 19) + i + j * 0.7) * amp * 0.65 +
+              Math.cos(k / (49 + j * 14) + j * 2) * amp * 0.23 +
+              Math.sin(k / 23 + j) * amp * 0.08;
+            x.lineTo(k, y);
+          }
+          x.lineTo(w, h);
+          x.closePath();
+          let gg = x.createLinearGradient(0, baseline - amp, 0, h);
+          gg.addColorStop(0, j < 2 ? light : j < 4 ? mid : dark);
+          gg.addColorStop(1, j < 3 ? mid : dark);
+          x.globalAlpha = 0.82 + j * 0.03;
+          x.fillStyle = gg;
+          x.fill();
+          x.globalAlpha = 1;
+          x.strokeStyle = "#ffffff15";
+          x.lineWidth = 1;
+          x.stroke();
+        }
+        if (i === 3 || i === 4) {
+          for (let a = 0; a < 16; a++) {
+            let xx = r() * w,
+              yy = 770 + r() * 320,
+              len = 30 + r() * 180;
+            x.strokeStyle = dark + "b0";
+            x.lineWidth = 1 + r() * 3;
+            x.beginPath();
+            x.moveTo(xx, yy + 20);
+            x.lineTo(xx + 5, yy - len);
+            x.stroke();
+            for (let k = 0; k < 5; k++) {
+              x.beginPath();
+              x.moveTo(xx + 5, yy - len + (k * len) / 6);
+              x.lineTo(xx - 15 - k * 6, yy - len + (k * len) / 6 + 28);
+              x.lineTo(xx + 20 + k * 5, yy - len + (k * len) / 6 + 20);
+              x.stroke();
+            }
+          }
+        }
+        let d = x.getImageData(0, 0, w, h);
+        for (let k = 0; k < d.data.length; k += 4) {
+          let n = (r() - 0.5) * 15;
+          d.data[k] += n;
+          d.data[k + 1] += n;
+          d.data[k + 2] += n;
+        }
+        x.putImageData(d, 0, 0);
+        return c;
+      }
+      const arts = palettes.map((_, i) => makeArt(i)),
+        urls = arts.map((c) => c.toDataURL("image/jpeg", 0.86));
+      const bg = (i) => `url('${urls[(i + 8) % 8]}')`;
+      let idx = 0,
+        cleanup = () => {},
+        demoRun = () => {},
+        resetRun = () => {},
+        auto = false,
+        autoTimer = 0,
+        gen = 0,
+        activeRAF = 0;
+      let timers = [];
+      const photoURL = (id) =>
+        "https://images.unsplash.com/photo-" +
+        id +
+        "?auto=format&fit=crop&w=1100&q=85";
+      const landmarks = [
+          ["Paris", "Eiffel Tower · France", "1502602898657-3e91760cbb34"],
+          ["Dubai", "Burj Khalifa · UAE", "1546412414-272690cb5cb3"],
+          ["Rome", "Colosseum · Italy", "1515173792234-45cf00e907eb"],
+          ["Agra", "Taj Mahal · India", "1786596552094-a24a0af83c21"],
+          [
+            "London",
+            "Tower Bridge · United Kingdom",
+            "1549120013-43f532d8a049",
+          ],
+        ],
+        landmarkFallback = [
+          "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20900%201000%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22a%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20stop-color%3D%22%239cabb4%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23e2c9a9%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%22900%22%20height%3D%221000%22%20fill%3D%22url%28%23a%29%22%2F%3E%3Ccircle%20cx%3D%22660%22%20cy%3D%22205%22%20r%3D%2275%22%20fill%3D%22%23f4e7cc%22%20opacity%3D%22.7%22%2F%3E%3Cpath%20d%3D%22M0%20610H900V1000H0Z%22%20fill%3D%22%237b8580%22%2F%3E%3Cpath%20d%3D%22M340%20590%20Q423%20370%20445%20120%20L455%20120%20Q475%20370%20560%20590%20L508%20590%20Q478%20480%20450%20445%20Q422%20480%20392%20590Z%22%20fill%3D%22%23332f34%22%2F%3E%3Cpath%20d%3D%22M450%2083V124M411%20384H489M393%20447H507M370%20520H530M411%20385L493%20490M489%20385L407%20490M427%20270L473%20379M473%20270L427%20379%22%20stroke%3D%22%23332f34%22%20stroke-width%3D%229%22%20fill%3D%22none%22%2F%3E%3Cpath%20d%3D%22M50%20590V485H190V590M700%20590V465H830V590%22%20fill%3D%22%23756d68%22%2F%3E%3Cpath%20d%3D%22M0%20860Q400%20770%20900%20880V1000H0Z%22%20fill%3D%22%23414b48%22%20opacity%3D%22.38%22%2F%3E%3C%2Fsvg%3E",
+          "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20900%201000%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22a%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20stop-color%3D%22%23758e9e%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23e2c9a9%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%22900%22%20height%3D%221000%22%20fill%3D%22url%28%23a%29%22%2F%3E%3Ccircle%20cx%3D%22660%22%20cy%3D%22205%22%20r%3D%2275%22%20fill%3D%22%23f4e7cc%22%20opacity%3D%22.7%22%2F%3E%3Cpath%20d%3D%22M0%20610H900V1000H0Z%22%20fill%3D%22%237b8580%22%2F%3E%3Cpath%20d%3D%22M360%20610V470H388V390H406V300H426V220H445V135H460V65H468V135H483V252H503V340H522V445H545V610Z%22%20fill%3D%22%2357717c%22%2F%3E%3Cpath%20d%3D%22M468%2030V95M450%20170V600M480%20245V600M412%20395V600M512%20440V600%22%20stroke%3D%22%23d8e5de%22%20stroke-width%3D%225%22%2F%3E%3Cpath%20d%3D%22M40%20610V460H150V610M180%20610V500H260V610M650%20610V410H730V610M770%20610V510H860V610%22%20fill%3D%22%23697b7e%22%2F%3E%3Cpath%20d%3D%22M0%20860Q400%20770%20900%20880V1000H0Z%22%20fill%3D%22%23414b48%22%20opacity%3D%22.38%22%2F%3E%3C%2Fsvg%3E",
+          "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20900%201000%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22a%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20stop-color%3D%22%23cba58b%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23e2c9a9%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%22900%22%20height%3D%221000%22%20fill%3D%22url%28%23a%29%22%2F%3E%3Ccircle%20cx%3D%22660%22%20cy%3D%22205%22%20r%3D%2275%22%20fill%3D%22%23f4e7cc%22%20opacity%3D%22.7%22%2F%3E%3Cpath%20d%3D%22M0%20610H900V1000H0Z%22%20fill%3D%22%237b8580%22%2F%3E%3Cpath%20d%3D%22M80%20610V330Q450%20210%20820%20380V610Z%22%20fill%3D%22%23a78a6d%22%2F%3E%3Cpath%20d%3D%22M80%20420Q450%20300%20820%20465M80%20505Q450%20410%20820%20540%22%20stroke%3D%22%23ddc5a1%22%20stroke-width%3D%2215%22%20fill%3D%22none%22%2F%3E%3Cpath%20d%3D%22M135%20403v-37a22%2022%200%200%201%2044%200v37z%22%20fill%3D%22%23554b43%22%2F%3E%3Cpath%20d%3D%22M218%20403v-37a22%2022%200%200%201%2044%200v37z%22%20fill%3D%22%23554b43%22%2F%3E%3Cpath%20d%3D%22M301%20403v-37a22%2022%200%200%201%2044%200v37z%22%20fill%3D%22%23554b43%22%2F%3E%3Cpath%20d%3D%22M384%20403v-37a22%2022%200%200%201%2044%200v37z%22%20fill%3D%22%23554b43%22%2F%3E%3Cpath%20d%3D%22M467%20403v-37a22%2022%200%200%201%2044%200v37z%22%20fill%3D%22%23554b43%22%2F%3E%3Cpath%20d%3D%22M550%20403v-37a22%2022%200%200%201%2044%200v37z%22%20fill%3D%22%23554b43%22%2F%3E%3Cpath%20d%3D%22M633%20403v-37a22%2022%200%200%201%2044%200v37z%22%20fill%3D%22%23554b43%22%2F%3E%3Cpath%20d%3D%22M716%20403v-37a22%2022%200%200%201%2044%200v37z%22%20fill%3D%22%23554b43%22%2F%3E%3Cpath%20d%3D%22M135%20513v-37a22%2022%200%200%201%2044%200v37z%22%20fill%3D%22%23554b43%22%2F%3E%3Cpath%20d%3D%22M218%20513v-37a22%2022%200%200%201%2044%200v37z%22%20fill%3D%22%23554b43%22%2F%3E%3Cpath%20d%3D%22M301%20513v-37a22%2022%200%200%201%2044%200v37z%22%20fill%3D%22%23554b43%22%2F%3E%3Cpath%20d%3D%22M384%20513v-37a22%2022%200%200%201%2044%200v37z%22%20fill%3D%22%23554b43%22%2F%3E%3Cpath%20d%3D%22M467%20513v-37a22%2022%200%200%201%2044%200v37z%22%20fill%3D%22%23554b43%22%2F%3E%3Cpath%20d%3D%22M550%20513v-37a22%2022%200%200%201%2044%200v37z%22%20fill%3D%22%23554b43%22%2F%3E%3Cpath%20d%3D%22M633%20513v-37a22%2022%200%200%201%2044%200v37z%22%20fill%3D%22%23554b43%22%2F%3E%3Cpath%20d%3D%22M716%20513v-37a22%2022%200%200%201%2044%200v37z%22%20fill%3D%22%23554b43%22%2F%3E%3Cpath%20d%3D%22M135%20598v-37a22%2022%200%200%201%2044%200v37z%22%20fill%3D%22%23554b43%22%2F%3E%3Cpath%20d%3D%22M218%20598v-37a22%2022%200%200%201%2044%200v37z%22%20fill%3D%22%23554b43%22%2F%3E%3Cpath%20d%3D%22M301%20598v-37a22%2022%200%200%201%2044%200v37z%22%20fill%3D%22%23554b43%22%2F%3E%3Cpath%20d%3D%22M384%20598v-37a22%2022%200%200%201%2044%200v37z%22%20fill%3D%22%23554b43%22%2F%3E%3Cpath%20d%3D%22M467%20598v-37a22%2022%200%200%201%2044%200v37z%22%20fill%3D%22%23554b43%22%2F%3E%3Cpath%20d%3D%22M550%20598v-37a22%2022%200%200%201%2044%200v37z%22%20fill%3D%22%23554b43%22%2F%3E%3Cpath%20d%3D%22M633%20598v-37a22%2022%200%200%201%2044%200v37z%22%20fill%3D%22%23554b43%22%2F%3E%3Cpath%20d%3D%22M716%20598v-37a22%2022%200%200%201%2044%200v37z%22%20fill%3D%22%23554b43%22%2F%3E%3Cpath%20d%3D%22M0%20860Q400%20770%20900%20880V1000H0Z%22%20fill%3D%22%23414b48%22%20opacity%3D%22.38%22%2F%3E%3C%2Fsvg%3E",
+          "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20900%201000%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22a%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20stop-color%3D%22%23a9bec1%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23e2c9a9%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%22900%22%20height%3D%221000%22%20fill%3D%22url%28%23a%29%22%2F%3E%3Ccircle%20cx%3D%22660%22%20cy%3D%22205%22%20r%3D%2275%22%20fill%3D%22%23f4e7cc%22%20opacity%3D%22.7%22%2F%3E%3Cpath%20d%3D%22M0%20610H900V1000H0Z%22%20fill%3D%22%237b8580%22%2F%3E%3Cpath%20d%3D%22M0%20610H900V690H0Z%22%20fill%3D%22%239f9b83%22%2F%3E%3Cpath%20d%3D%22M300%20610V350H600V610M380%20350Q300%20275%20450%20200Q600%20275%20520%20350Z%22%20fill%3D%22%23eee6d7%22%2F%3E%3Cpath%20d%3D%22M150%20610V300H175V610M725%20610V300H750V610%22%20stroke%3D%22%23e8ddc9%22%20stroke-width%3D%2232%22%2F%3E%3Cpath%20d%3D%22M133%20300Q162%20250%20192%20300M708%20300Q738%20250%20768%20300%22%20fill%3D%22%23f5e9d5%22%2F%3E%3Cpath%20d%3D%22M405%20610V470Q450%20395%20495%20470V610Z%22%20fill%3D%22%238a8073%22%2F%3E%3Cpath%20d%3D%22M430%20690L300%201000H600L470%20690Z%22%20fill%3D%22%237c9ba0%22%2F%3E%3Cpath%20d%3D%22M0%20860Q400%20770%20900%20880V1000H0Z%22%20fill%3D%22%23414b48%22%20opacity%3D%22.38%22%2F%3E%3C%2Fsvg%3E",
+          "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20900%201000%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22a%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20stop-color%3D%22%23a6b1bd%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23e2c9a9%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%22900%22%20height%3D%221000%22%20fill%3D%22url%28%23a%29%22%2F%3E%3Ccircle%20cx%3D%22660%22%20cy%3D%22205%22%20r%3D%2275%22%20fill%3D%22%23f4e7cc%22%20opacity%3D%22.7%22%2F%3E%3Cpath%20d%3D%22M0%20610H900V1000H0Z%22%20fill%3D%22%237b8580%22%2F%3E%3Cpath%20d%3D%22M70%20600H830V630H70Z%22%20fill%3D%22%23565c64%22%2F%3E%3Cpath%20d%3D%22M190%20600V300H310V600M590%20600V300H710V600%22%20fill%3D%22%23a9a59b%22%2F%3E%3Cpath%20d%3D%22M175%20300L250%20180L325%20300M575%20300L650%20180L725%20300%22%20fill%3D%22%23555c66%22%2F%3E%3Cpath%20d%3D%22M310%20355H590V390H310Z%22%20fill%3D%22%23a9a59b%22%2F%3E%3Cpath%20d%3D%22M30%20550Q160%20590%20220%20330M680%20330Q750%20590%20870%20550%22%20stroke%3D%22%23d9e4e3%22%20stroke-width%3D%2212%22%20fill%3D%22none%22%2F%3E%3Cpath%20d%3D%22M250%20370V420M650%20370V420%22%20stroke%3D%22%23555c66%22%20stroke-width%3D%2224%22%2F%3E%3Cpath%20d%3D%22M0%20860Q400%20770%20900%20880V1000H0Z%22%20fill%3D%22%23414b48%22%20opacity%3D%22.38%22%2F%3E%3C%2Fsvg%3E",
+        ],
+        photoSeries = [
+          ["Above the clouds", "1552324407-0a17e7c03f95"],
+          ["The ocean at dusk", "1561616177-3444f0cd052f"],
+          ["Tokyo after dark", "1779388948356-0ab6d969f71b"],
+          ["Portrait in light", "1741298856762-1ff2f1204bc8"],
+          ["Into the wild", "1522416442209-b6838360ba0a"],
+        ];
+      const layered = (id, fallback) => `url("${photoURL(id)}"), ${fallback}`;
+      const landmarkBG = (i) =>
+        layered(landmarks[i % 5][2], `url("${landmarkFallback[i % 5]}")`);
+      const photoBG = (i) => layered(photoSeries[i % 5][1], bg(i));
+      function loadCampaign(id) {
+        let im = new Image();
+        im.src = photoURL(id);
+        return im;
+      }
+      const fashionPhoto = loadCampaign("1796561257561-767b7b79c11c"),
+        coffeePhoto = loadCampaign("1524240485266-07dd6863d4ae");
+      function coverImage(ctx, im, x, y, w, h) {
+        if (!im.complete || !im.naturalWidth) return false;
+        let k = Math.max(w / im.naturalWidth, h / im.naturalHeight),
+          sw = w / k,
+          sh = h / k;
+        ctx.drawImage(
+          im,
+          (im.naturalWidth - sw) / 2,
+          (im.naturalHeight - sh) / 2,
+          sw,
+          sh,
+          x,
+          y,
+          w,
+          h,
+        );
+        return true;
+      }
+
+      function later(fn, ms) {
+        const g = gen,
+          t = setTimeout(() => {
+            if (g === gen) fn();
+          }, ms);
+        timers.push(t);
+        return t;
+      }
+      function clearTimers() {
+        timers.forEach(clearTimeout);
+        timers = [];
+        cancelAnimationFrame(activeRAF);
+        cursor.style.display = "none";
+      }
+      function setCursor(x, y) {
+        cursor.style.display = "block";
+        cursor.style.left = x * 100 + "%";
+        cursor.style.top = y * 100 + "%";
+      }
+      function anim(ms, fn, done) {
+        const g = gen,
+          start = performance.now();
+        function frame(t) {
+          if (g !== gen) return;
+          let p = Math.min(1, (t - start) / ms);
+          fn(p);
+          if (p < 1) activeRAF = requestAnimationFrame(frame);
+          else if (done) done();
+        }
+        activeRAF = requestAnimationFrame(frame);
+      }
+      function smooth(t) {
+        return t * t * (3 - 2 * t);
+      }
+      function cover(ctx, img, x, y, w, h) {
+        let s = Math.max(w / img.width, h / img.height),
+          iw = img.width * s,
+          ih = img.height * s;
+        ctx.drawImage(img, x + (w - iw) / 2, y + (h - ih) / 2, iw, ih);
+      }
+      function canvasSetup() {
+        let c = document.createElement("canvas");
+        scene.append(c);
+        let ctx = c.getContext("2d"),
+          w,
+          h;
+        function size() {
+          let r = stage.getBoundingClientRect(),
+            d = Math.min(2, devicePixelRatio || 1);
+          w = Math.max(1, r.width);
+          h = Math.max(1, r.height);
+          c.width = Math.round(w * d);
+          c.height = Math.round(h * d);
+          ctx.setTransform(d, 0, 0, d, 0, 0);
+        }
+        size();
+        return {
+          c,
+          ctx,
+          size,
+          get w() {
+            return w;
+          },
+          get h() {
+            return h;
+          },
+        };
+      }
+      function point(e) {
+        let r = stage.getBoundingClientRect();
+        return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height];
+      }
+      function listen(el, type, fn, opts) {
+        el.addEventListener(type, fn, opts);
+        return () => el.removeEventListener(type, fn, opts);
+      }
+      function canvasPoster(w, h, i) {
+        let c = document.createElement("canvas");
+        c.width = Math.round(w);
+        c.height = Math.round(h);
+        let x = c.getContext("2d");
+        // A responsive, entirely original campaign graphic. The shatter effect samples these exact pixels.
+        x.save();
+        x.scale(w / 1000, h / 620);
+        function text(
+          t,
+          a,
+          b,
+          size,
+          color = "#222821",
+          font = "Arial",
+          align = "left",
+        ) {
+          x.font = `${size}px ${font}`;
+          x.textAlign = align;
+          x.fillStyle = color;
+          x.fillText(t, a, b);
+        }
+        function rect(a, b, ww, hh, r, fill) {
+          x.beginPath();
+          x.roundRect(a, b, ww, hh, r);
+          x.fillStyle = fill;
+          x.fill();
+        }
+        function frame(cx, cy, scale, style) {
+          x.save();
+          x.translate(cx, cy);
+          x.scale(scale, scale);
+          x.shadowColor = "#21190e55";
+          x.shadowBlur = 19;
+          x.shadowOffsetY = 18;
+          let g = x.createLinearGradient(0, -75, 0, 80);
+          g.addColorStop(
+            0,
+            style === 0 ? "#9c7e56" : style === 1 ? "#252322" : "#a66d41",
+          );
+          g.addColorStop(0.48, style === 0 ? "#342c24" : "#29231f");
+          g.addColorStop(1, "#171916");
+          let lens = x.createLinearGradient(0, -70, 0, 80);
+          lens.addColorStop(0, style === 1 ? "#c1c9c5" : "#8b6b4b");
+          lens.addColorStop(0.6, style === 1 ? "#66756e" : "#3d3429");
+          lens.addColorStop(1, "#252926");
+          x.lineCap = "round";
+          x.lineJoin = "round";
+          x.strokeStyle = g;
+          x.lineWidth = 12;
+          x.beginPath();
+          x.moveTo(-145, -32);
+          x.lineTo(-205, -73);
+          x.lineTo(-232, -55);
+          x.moveTo(145, -32);
+          x.lineTo(205, -73);
+          x.lineTo(232, -55);
+          x.moveTo(-21, -15);
+          x.bezierCurveTo(-12, -43, 12, -43, 21, -15);
+          x.stroke();
+          for (let d of [-1, 1]) {
+            x.save();
+            x.translate(d * 81, 0);
+            x.beginPath();
+            if (style === 1) {
+              x.ellipse(0, 0, 62, 59, 0, 0, Math.PI * 2);
+            } else if (style === 2) {
+              x.moveTo(-65, -43);
+              x.quadraticCurveTo(0, -65, 66, -45);
+              x.lineTo(60, 15);
+              x.quadraticCurveTo(50, 62, 0, 57);
+              x.quadraticCurveTo(-53, 58, -65, 12);
+              x.closePath();
+            } else {
+              x.roundRect(-65, -53, 130, 106, 30);
+            }
+            x.fillStyle = lens;
+            x.fill();
+            x.strokeStyle = g;
+            x.lineWidth = 11;
+            x.stroke();
+            x.shadowColor = "transparent";
+            x.strokeStyle = "#ffffff5a";
+            x.lineWidth = 2;
+            x.beginPath();
+            x.moveTo(-47, -26);
+            x.quadraticCurveTo(-12, -47, 38, -34);
+            x.stroke();
+            x.restore();
+          }
+          x.restore();
+        }
+        if (i === 2) {
+          x.fillStyle = "#e9e0d4";
+          x.fillRect(0, 0, 1000, 620);
+          let g = x.createLinearGradient(530, 0, 1000, 620);
+          g.addColorStop(0, "#c2a18b");
+          g.addColorStop(0.5, "#856354");
+          g.addColorStop(1, "#362a26");
+          x.fillStyle = g;
+          x.fillRect(525, 0, 475, 620);
+          if (!coverImage(x, fashionPhoto, 525, 0, 475, 620)) {
+            // Offline fashion illustration.
+            x.fillStyle = "#c6a58e";
+            x.beginPath();
+            x.ellipse(760, 150, 40, 49, -0.15, 0, Math.PI * 2);
+            x.fill();
+            x.fillStyle = "#382b26";
+            x.beginPath();
+            x.ellipse(755, 137, 48, 65, -0.12, Math.PI, Math.PI * 2);
+            x.fill();
+            x.fillRect(710, 136, 15, 84);
+            x.fillRect(789, 132, 15, 76);
+            x.strokeStyle = "#c6a58e";
+            x.lineCap = "round";
+            x.lineWidth = 23;
+            x.beginPath();
+            x.moveTo(722, 220);
+            x.lineTo(687, 335);
+            x.moveTo(795, 220);
+            x.lineTo(827, 350);
+            x.stroke();
+            let dress = x.createLinearGradient(660, 0, 850, 0);
+            dress.addColorStop(0, "#18191a");
+            dress.addColorStop(0.45, "#5e5550");
+            dress.addColorStop(0.7, "#1d1d20");
+            dress.addColorStop(1, "#3c3330");
+            x.fillStyle = dress;
+            x.beginPath();
+            x.moveTo(725, 205);
+            x.quadraticCurveTo(760, 242, 791, 205);
+            x.lineTo(780, 316);
+            x.bezierCurveTo(783, 413, 848, 540, 850, 620);
+            x.lineTo(665, 620);
+            x.bezierCurveTo(688, 487, 734, 396, 735, 316);
+            x.closePath();
+            x.fill();
+          }
+          text("M A I S O N   L U N E", 55, 72, 23, "#382d28", "Georgia");
+          text("NEW IN     COLLECTION     ABOUT", 55, 116, 12, "#72635c");
+          text("THE EVENING EDIT", 55, 205, 15, "#75675f");
+          text("Made to", 48, 286, 77, "#322925", "Georgia");
+          text("move.", 48, 370, 98, "#322925", "italic Georgia");
+          text("Fluid silhouettes. Quiet elegance.", 55, 423, 19, "#6d5c53");
+          text("For the moments that stay with you.", 55, 451, 17, "#6d5c53");
+          rect(55, 486, 198, 48, 1, "#3e302a");
+          text(
+            "EXPLORE COLLECTION  →",
+            154,
+            515,
+            12,
+            "#fff6ea",
+            "Arial",
+            "center",
+          );
+          text("01 / THE SIGNATURE DRESS", 55, 574, 11, "#807067");
+          x.restore();
+          return c;
+        }
+
+        x.fillStyle = i ? "#e2e7df" : "#f5f0e6";
+        x.fillRect(0, 0, 1000, 620);
+        text("V É R A", 55, 78, 33, "#252820", "Georgia");
+        text("OPTICS", 58, 99, 10);
+        text(
+          "COLLECTION     /     OUR STORY",
+          944,
+          84,
+          15,
+          "#393c35",
+          "Arial",
+          "right",
+        );
+        x.strokeStyle = "#272b2328";
+        x.beginPath();
+        x.moveTo(55, 117);
+        x.lineTo(945, 117);
+        x.stroke();
+        text(
+          i ? "THE OPTICAL EDIT" : "THE SUN COLLECTION",
+          57,
+          148,
+          14,
+          "#77776d",
+        );
+        text(
+          i ? "Clarity in every detail." : "See things differently.",
+          55,
+          216,
+          56,
+          "#222820",
+          "Georgia",
+        );
+        text(
+          i
+            ? "Thoughtfully designed frames for everyday life."
+            : "Timeless silhouettes, made for brighter days.",
+          58,
+          252,
+          17,
+          "#575950",
+        );
+        let products = i
+          ? ["The Ellis", "The Rowan", "The Arden"]
+          : ["The Sienna", "The Monroe", "The Riviera"];
+        let tones = i
+          ? ["#c1c8b8", "#ddd8c8", "#bbc3c0"]
+          : ["#d9c4a9", "#c8cdc5", "#ead7c5"];
+        for (let j = 0; j < 3; j++) {
+          let xx = 55 + j * 302;
+          let g = x.createLinearGradient(xx, 282, xx + 282, 497);
+          g.addColorStop(0, tones[j]);
+          g.addColorStop(1, i ? "#9aaba2" : "#baa48f");
+          rect(xx, 282, 282, 220, 3, g);
+          frame(xx + 141, 391, 0.52, (j + i) % 3);
+          text(products[j], xx, 530, 22, "#242821", "Georgia");
+          text(i ? "Optical frame" : "Sunglasses", xx, 551, 13, "#6b6a60");
+          text(
+            ["AED 390", "AED 450", "AED 490"][j],
+            xx + 282,
+            532,
+            14,
+            "#34372e",
+            "Arial",
+            "right",
+          );
+        }
+        x.restore();
+        return c;
+      }
+      function originalShatterPoster(w, h, i) {
+        let c = document.createElement("canvas");
+        c.width = Math.round(w);
+        c.height = Math.round(h);
+        let x = c.getContext("2d");
+        cover(x, arts[i % 8], 0, 0, w, h);
+        let gr = x.createLinearGradient(0, 0, w, 0);
+        gr.addColorStop(0, "#15251f9c");
+        gr.addColorStop(0.78, "#15251f00");
+        x.fillStyle = gr;
+        x.fillRect(0, 0, w, h);
+        x.fillStyle = "#fff5dd";
+        x.font = `${Math.max(12, w * 0.013)}px Arial`;
+        x.fillText("F O R M   /   F I E L D   N O T E S", w * 0.075, h * 0.24);
+        x.font = `${Math.min(w * 0.116, h * 0.26)}px Georgia`;
+        x.fillText(i % 2 ? "Beyond" : "A world", w * 0.07, h * 0.46);
+        x.font = `italic ${Math.min(w * 0.116, h * 0.26)}px Georgia`;
+        x.fillText(i % 2 ? "the horizon." : "in pieces.", w * 0.07, h * 0.66);
+        x.font = `${Math.max(11, w * 0.012)}px Arial`;
+        x.fillText("AN EXPLORATION OF FORM AND FRAGILITY", w * 0.075, h * 0.82);
+        return c;
+      }
+      function shatter() {
+        let a = canvasSetup(),
+          front,
+          back,
+          which = 0,
+          shards = [],
+          start = 0,
+          frame = 0,
+          off = [];
+        function setup() {
+          a.size();
+          front = originalShatterPoster(a.w, a.h, which);
+          back = originalShatterPoster(a.w, a.h, which === 0 ? 1 : 0);
+          shards = [];
+          a.ctx.drawImage(front, 0, 0, a.w, a.h);
+        }
+        setup();
+        function trigger(px = 0.53, py = 0.47) {
+          if (shards.length) return;
+          let w = a.w,
+            h = a.h,
+            r = rng(Date.now() % 999999),
+            cx = w * px,
+            cy = h * py;
+          let angles = Array.from(
+              { length: 28 },
+              (_, i) => (i * Math.PI * 2) / 28 + (r() - 0.5) * 0.13,
+            ).sort((a, b) => a - b),
+            rings = [0.14, 0.3, 0.54, 1.05, 1.85];
+          let rad = Math.hypot(w, h),
+            vertices = rings.map((ring, j) =>
+              angles.map((t) => {
+                let rr = ring * rad * (0.75 + r() * 0.5);
+                return [cx + Math.cos(t) * rr, cy + Math.sin(t) * rr];
+              }),
+            );
+          function add(p) {
+            let mx = p.reduce((s, v) => s + v[0], 0) / 3,
+              my = p.reduce((s, v) => s + v[1], 0) / 3;
+            if (mx < -w * 0.4 || mx > w * 1.4 || my < -h * 0.5 || my > h * 1.5)
+              return;
+            let dx = mx - cx,
+              dy = my - cy,
+              dist = Math.max(20, Math.hypot(dx, dy));
+            shards.push({
+              p,
+              mx,
+              my,
+              vx: (dx / dist) * (w * 0.25 + r() * w * 0.58),
+              vy: (dy / dist) * (h * 0.25 + r() * h * 0.65) - h * 0.16,
+              spin: (r() - 0.5) * 8,
+              flip: r() * 6 - 3,
+              delay: r() * 0.12,
+              shine: r(),
+            });
+          }
+          for (let i = 0; i < angles.length; i++) {
+            let n = (i + 1) % angles.length;
+            add([[cx, cy], vertices[0][i], vertices[0][n]]);
+            for (let j = 1; j < rings.length; j++) {
+              add([vertices[j - 1][i], vertices[j][i], vertices[j][n]]);
+              add([vertices[j - 1][i], vertices[j][n], vertices[j - 1][n]]);
+            }
+          }
+          start = performance.now();
+          function draw(t) {
+            let f = (t - start) / 1650,
+              x = a.ctx;
+            x.clearRect(0, 0, w, h);
+            x.drawImage(back, 0, 0, w, h);
+            for (let s of shards) {
+              let p = Math.max(0, f - s.delay),
+                fade = Math.max(0, Math.min(1, (1.05 - p) * 3));
+              if (!fade) continue;
+              x.save();
+              x.globalAlpha = fade;
+              x.translate(s.mx + s.vx * p, s.my + s.vy * p + h * 0.62 * p * p);
+              x.rotate(s.spin * p);
+              x.scale(Math.cos(s.flip * p), 1 + p * 0.15);
+              x.translate(-s.mx, -s.my);
+              x.beginPath();
+              s.p.forEach((v, i) => (i ? x.lineTo(...v) : x.moveTo(...v)));
+              x.closePath();
+              x.clip();
+              x.drawImage(front, 0, 0, w, h);
+              x.fillStyle = `rgba(${s.shine > 0.5 ? "255,255,255" : "12,18,20"},${Math.abs(Math.sin(p * 5 + s.shine)) * Math.min(0.42, p * 1.1)})`;
+              x.fillRect(0, 0, w, h);
+              x.strokeStyle = "#fff9";
+              x.lineWidth = 1.4;
+              x.stroke();
+              x.restore();
+            }
+            if (f < 1.2) frame = requestAnimationFrame(draw);
+            else {
+              shards = [];
+              which = 1 - which;
+              setup();
+            }
+          }
+          frame = requestAnimationFrame(draw);
+        }
+        off.push(listen(a.c, "pointerdown", (e) => trigger(...point(e))));
+        demoRun = () => {
+          setCursor(0.53, 0.47);
+          later(() => trigger(0.53, 0.47), 350);
+          later(() => {
+            cursor.style.display = "none";
+          }, 750);
+        };
+        resetRun = () => {
+          cancelAnimationFrame(frame);
+          which = 0;
+          setup();
+        };
+        return () => {
+          cancelAnimationFrame(frame);
+          off.forEach((f) => f());
+        };
+      }
+      const fashionLooks = [
+        {
+          edit: "THE EVENING EDIT",
+          title: ["Made to", "move."],
+          sub: "Fluid silhouettes. Quiet elegance.",
+          detail: "An understated statement after dark.",
+          name: "The Noir Dress",
+          price: "AED 420",
+          bg: "#e9e0d4",
+          tone: "#282527",
+          photo:
+            "https://images.pexels.com/photos/13863505/pexels-photo-13863505.jpeg?auto=compress&cs=tinysrgb&w=1200",
+        },
+        {
+          edit: "THE TAILORED EDIT",
+          title: ["A softer", "structure."],
+          sub: "Refined lines. Effortless layering.",
+          detail: "Modern tailoring for every day.",
+          name: "The Sand Blazer",
+          price: "AED 560",
+          bg: "#d9d2c3",
+          tone: "#b49b80",
+          photo:
+            "https://images.pexels.com/photos/23531833/pexels-photo-23531833.jpeg?auto=compress&cs=tinysrgb&w=1200",
+        },
+        {
+          edit: "THE LIGHT EDIT",
+          title: ["Light on", "your skin."],
+          sub: "A fresh take on everyday dressing.",
+          detail: "Clean lines for sun-filled days.",
+          name: "The Ivory Dress",
+          price: "AED 390",
+          bg: "#e5e8df",
+          tone: "#eee9dc",
+          photo:
+            "https://images.pexels.com/photos/12643722/pexels-photo-12643722.jpeg?auto=compress&cs=tinysrgb&w=1200",
+        },
+      ];
+      const fashionImages = fashionLooks.map((v) => {
+        let im = new Image();
+        im.src = v.photo;
+        return im;
+      });
+      function silkPoster(w, h, i) {
+        let c = document.createElement("canvas");
+        c.width = Math.round(w);
+        c.height = Math.round(h);
+        let x = c.getContext("2d"),
+          v = fashionLooks[i];
+        x.scale(c.width / 1000, c.height / 620);
+        x.fillStyle = v.bg;
+        x.fillRect(0, 0, 1000, 620);
+        let g = x.createLinearGradient(525, 0, 1000, 620);
+        g.addColorStop(0, ["#b49b88", "#d4c4b2", "#a5ada0"][i]);
+        g.addColorStop(1, ["#4b3b36", "#8f7b68", "#667367"][i]);
+        x.fillStyle = g;
+        x.fillRect(525, 0, 475, 620);
+        if (!coverImage(x, fashionImages[i], 525, 0, 475, 620)) {
+          x.fillStyle = "#b78f74";
+          x.beginPath();
+          x.ellipse(760, 120, 39, 48, 0, 0, Math.PI * 2);
+          x.fill();
+          x.fillStyle = "#352b28";
+          x.beginPath();
+          x.ellipse(760, 102, 42, 40, 0, Math.PI, 2 * Math.PI);
+          x.fill();
+          x.fillRect(720, 103, 13, 75);
+          x.fillRect(787, 103, 13, 67);
+          x.fillStyle = "#b78f74";
+          x.fillRect(746, 155, 27, 40);
+          x.strokeStyle = "#b78f74";
+          x.lineCap = "round";
+          x.lineWidth = 22;
+          x.beginPath();
+          x.moveTo(720, 210);
+          x.lineTo(677, 350);
+          x.moveTo(800, 210);
+          x.lineTo(846, 346);
+          x.stroke();
+          x.fillStyle = v.tone;
+          x.beginPath();
+          if (i === 1) {
+            x.moveTo(718, 185);
+            x.lineTo(800, 185);
+            x.lineTo(832, 270);
+            x.lineTo(801, 355);
+            x.lineTo(720, 355);
+            x.lineTo(685, 270);
+            x.closePath();
+            x.fill();
+            x.fillRect(722, 350, 35, 270);
+            x.fillRect(770, 350, 35, 270);
+            x.strokeStyle = "#f4e8d8";
+            x.lineWidth = 4;
+            x.beginPath();
+            x.moveTo(740, 185);
+            x.lineTo(760, 255);
+            x.lineTo(780, 185);
+            x.stroke();
+          } else {
+            x.moveTo(721, 185);
+            x.quadraticCurveTo(760, 220, 799, 185);
+            x.lineTo(780, 315);
+            x.bezierCurveTo(790, 425, 835, 520, i === 2 ? 810 : 865, 620);
+            x.lineTo(i === 2 ? 710 : 655, 620);
+            x.bezierCurveTo(705, 490, 735, 410, 740, 315);
+            x.closePath();
+            x.fill();
+            if (i === 2) {
+              x.strokeStyle = "#a3957f";
+              x.lineWidth = 8;
+              x.beginPath();
+              x.moveTo(738, 315);
+              x.lineTo(782, 315);
+              x.stroke();
+            }
+          }
+        }
+        function t(
+          str,
+          a,
+          b,
+          z,
+          col = "#392f29",
+          font = "Arial",
+          align = "left",
+        ) {
+          x.fillStyle = col;
+          x.font = z + "px " + font;
+          x.textAlign = align;
+          x.fillText(str, a, b);
+        }
+        t("M A I S O N   L U N E", 50, 70, 23, "#382d28", "Georgia");
+        t("NEW IN     COLLECTION     ABOUT", 50, 108, 12);
+        t(v.edit, 50, 189, 14);
+        t(v.title[0], 44, 269, 72, "#322925", "Georgia");
+        t(v.title[1], 44, 345, 78, "#322925", "italic Georgia");
+        t(v.sub, 50, 400, 19);
+        t(v.detail, 50, 431, 16);
+        x.fillStyle = "#3e302a";
+        x.fillRect(50, 466, 230, 48);
+        t("NEXT COLLECTION  →", 165, 496, 13, "#fff6ea", "Arial", "center");
+        t("0" + (i + 1) + " / 03", 50, 574, 12);
+        t(v.name + "  ·  " + v.price, 120, 574, 14);
+        return c;
+      }
+      function silk() {
+        let a = canvasSetup(),
+          which = 0,
+          dest = 1,
+          progress = 0,
+          dir = 1,
+          drag = false,
+          startX = 0,
+          phase = 0,
+          raf,
+          busy = false,
+          tex = [],
+          dirty = true;
+        let controls = document.createElement("div");
+        controls.className = "silk-controls";
+        controls.innerHTML =
+          '<button aria-label="Previous clothing collection">‹</button><span></span><button aria-label="Next clothing collection">›</button>';
+        scene.append(controls);
+        let label = controls.querySelector("span"),
+          btns = controls.querySelectorAll("button");
+        function refresh() {
+          tex = fashionLooks.map((_, i) => silkPoster(a.w, a.h, i));
+          dirty = false;
+        }
+        function status() {
+          label.textContent = "0" + (which + 1) + " / 03";
+          scene.dataset.collection = fashionLooks[which].edit;
+        }
+        function tri(x, img, s, d) {
+          let [p0, p1, p2] = s,
+            [q0, q1, q2] = d,
+            den =
+              (p1[0] - p0[0]) * (p2[1] - p0[1]) -
+              (p2[0] - p0[0]) * (p1[1] - p0[1]);
+          let A =
+              ((q1[0] - q0[0]) * (p2[1] - p0[1]) -
+                (q2[0] - q0[0]) * (p1[1] - p0[1])) /
+              den,
+            C =
+              ((q2[0] - q0[0]) * (p1[0] - p0[0]) -
+                (q1[0] - q0[0]) * (p2[0] - p0[0])) /
+              den,
+            B =
+              ((q1[1] - q0[1]) * (p2[1] - p0[1]) -
+                (q2[1] - q0[1]) * (p1[1] - p0[1])) /
+              den,
+            D =
+              ((q2[1] - q0[1]) * (p1[0] - p0[0]) -
+                (q1[1] - q0[1]) * (p2[0] - p0[0])) /
+              den;
+          x.save();
+          x.beginPath();
+          x.moveTo(...q0);
+          x.lineTo(...q1);
+          x.lineTo(...q2);
+          x.closePath();
+          x.clip();
+          x.transform(
+            A,
+            B,
+            C,
+            D,
+            q0[0] - A * p0[0] - C * p0[1],
+            q0[1] - B * p0[0] - D * p0[1],
+          );
+          x.drawImage(img, 0, 0);
+          x.restore();
+        }
+        function render() {
+          if (dirty) refresh();
+          let w = a.w,
+            h = a.h,
+            x = a.ctx,
+            p = progress;
+          phase += 0.025;
+          x.drawImage(tex[dest], 0, 0, w, h);
+          if (p < 0.001) x.drawImage(tex[which], 0, 0, w, h);
+          else if (p < 0.999) {
+            let nx = 26,
+              ny = 15,
+              pts = [],
+              amp = Math.sin(p * Math.PI),
+              shift = dir * p * w * 1.12,
+              tw = tex[which].width,
+              th = tex[which].height;
+            for (let j = 0; j <= ny; j++) {
+              let row = [],
+                v = j / ny;
+              for (let i = 0; i <= nx; i++) {
+                let u = i / nx;
+                row.push([
+                  u * w -
+                    shift +
+                    amp *
+                      w *
+                      0.075 *
+                      Math.sin(u * 14 + v * 5 + phase) *
+                      (0.6 + 0.4 * Math.sin(Math.PI * u)),
+                  v * h +
+                    amp *
+                      h *
+                      0.055 *
+                      Math.sin(u * 15 - v * 4 + phase) *
+                      Math.sin(Math.PI * v),
+                ]);
+              }
+              pts.push(row);
+            }
+            for (let j = 0; j < ny; j++)
+              for (let i = 0; i < nx; i++) {
+                let s0 = [(i * tw) / nx, (j * th) / ny],
+                  s1 = [((i + 1) * tw) / nx, (j * th) / ny],
+                  s2 = [((i + 1) * tw) / nx, ((j + 1) * th) / ny],
+                  s3 = [(i * tw) / nx, ((j + 1) * th) / ny],
+                  q0 = pts[j][i],
+                  q1 = pts[j][i + 1],
+                  q2 = pts[j + 1][i + 1],
+                  q3 = pts[j + 1][i];
+                tri(x, tex[which], [s0, s1, s2], [q0, q1, q2]);
+                tri(x, tex[which], [s0, s2, s3], [q0, q2, q3]);
+                let shade = Math.sin((i / nx) * 14 + (j / ny) * 5 + phase);
+                x.beginPath();
+                x.moveTo(...q0);
+                x.lineTo(...q1);
+                x.lineTo(...q2);
+                x.lineTo(...q3);
+                x.closePath();
+                x.fillStyle =
+                  shade > 0
+                    ? `rgba(255,245,216,${shade * amp * 0.2})`
+                    : `rgba(0,12,17,${-shade * amp * 0.3})`;
+                x.fill();
+              }
+          }
+          raf = requestAnimationFrame(render);
+        }
+        function prepare(d) {
+          dir = d;
+          dest = (which + d + 3) % 3;
+        }
+        function finish(commit = true) {
+          if (busy) return;
+          busy = true;
+          let from = progress,
+            to = commit ? 1 : 0;
+          anim(
+            850,
+            (p) => (progress = from + (to - from) * smooth(p)),
+            () => {
+              if (commit) which = dest;
+              progress = 0;
+              busy = false;
+              status();
+              cursor.style.display = "none";
+            },
+          );
+        }
+        function next(d = 1) {
+          if (busy || drag) return;
+          prepare(d);
+          finish(true);
+        }
+        let off = [
+          ...fashionImages.map((im) =>
+            listen(im, "load", () => (dirty = true)),
+          ),
+          listen(a.c, "pointerdown", (e) => {
+            if (busy) return;
+            drag = true;
+            startX = e.clientX;
+            a.c.setPointerCapture(e.pointerId);
+          }),
+          listen(a.c, "pointermove", (e) => {
+            if (!drag) return;
+            let dx = e.clientX - startX;
+            if (Math.abs(dx) > 4) {
+              prepare(dx < 0 ? 1 : -1);
+              progress = Math.min(0.83, (Math.abs(dx) / a.w) * 1.35);
+            }
+          }),
+          listen(a.c, "pointerup", (e) => {
+            if (!drag) return;
+            drag = false;
+            if (Math.abs(e.clientX - startX) < 8) {
+              prepare(1);
+              finish(true);
+            } else finish(progress > 0.13);
+          }),
+          listen(a.c, "pointercancel", () => {
+            drag = false;
+            finish(false);
+          }),
+          listen(btns[0], "click", () => next(-1)),
+          listen(btns[1], "click", () => next(1)),
+          listen(window, "resize", () => {
+            a.size();
+            dirty = true;
+          }),
+        ];
+        status();
+        render();
+        demoRun = () => {
+          next(1);
+          later(() => next(1), 1700);
+          later(() => next(1), 3400);
+        };
+        resetRun = () => {
+          which = 0;
+          dest = 1;
+          progress = 0;
+          drag = busy = false;
+          status();
+        };
+        return () => {
+          cancelAnimationFrame(raf);
+          off.forEach((f) => f());
+        };
+      }
+      function pour() {
+        let a = canvasSetup(),
+          target = 0,
+          level = 0,
+          frame,
+          phase = 0;
+        let range = document.createElement("input");
+        range.type = "range";
+        range.min = 0;
+        range.max = 100;
+        range.value = 0;
+        range.className = "pour-range";
+        range.setAttribute("aria-label", "Pour coffee");
+        scene.append(range);
+        function set(v) {
+          target = Math.max(0, Math.min(1, v));
+          range.value = Math.round(target * 100);
+        }
+        let off = [
+          listen(range, "input", () => set(+range.value / 100)),
+          listen(
+            scene,
+            "wheel",
+            (e) => {
+              e.preventDefault();
+              set(target + e.deltaY * 0.0013);
+            },
+            { passive: false },
+          ),
+        ];
+        let touchY = 0;
+        off.push(
+          listen(scene, "pointerdown", (e) => {
+            touchY = e.clientY;
+          }),
+          listen(scene, "pointermove", (e) => {
+            if (e.pointerType === "touch" && e.buttons) {
+              set(target + (touchY - e.clientY) * 0.004);
+              touchY = e.clientY;
+            }
+          }),
+        );
+        function loop() {
+          let w = a.w,
+            h = a.h,
+            x = a.ctx;
+          phase += 0.045;
+          level += (target - level) * 0.055;
+          function type(t, xx, yy, sz, color, font = "Arial") {
+            x.fillStyle = color;
+            x.font = `${sz}px ${font}`;
+            x.textAlign = "left";
+            x.fillText(t, xx, yy);
+          }
+          function copy(color) {
+            let f = Math.min(w * 0.085, h * 0.14),
+              sm = Math.max(10, w * 0.016);
+            type(
+              "ROAST & RITUAL",
+              w * 0.065,
+              h * 0.15,
+              sm * 1.35,
+              color,
+              "Georgia",
+            );
+            type(
+              "OUR COFFEE    /    THE MENU",
+              w * 0.065,
+              h * 0.205,
+              sm * 0.8,
+              color,
+            );
+            type("Good days", w * 0.06, h * 0.4, f, color, "Georgia");
+            type("start here.", w * 0.06, h * 0.54, f, color, "italic Georgia");
+            type(
+              "Freshly roasted. Slowly enjoyed.",
+              w * 0.065,
+              h * 0.64,
+              sm,
+              color,
+            );
+            type(
+              "Espresso  14  ·  Flat White  22",
+              w * 0.065,
+              h * 0.71,
+              sm * 0.9,
+              color,
+            );
+            type("SIGNATURE HOUSE BLEND", w * 0.065, h * 0.8, sm * 0.78, color);
+          }
+          let g = x.createLinearGradient(0, 0, w, h);
+          g.addColorStop(0, "#f4e7d0");
+          g.addColorStop(1, "#c9a681");
+          x.fillStyle = g;
+          x.fillRect(0, 0, w, h);
+          copy("#483126");
+          let y = h * (1.03 - level * 1.11);
+          x.save();
+          x.beginPath();
+          x.moveTo(0, h);
+          x.lineTo(0, y);
+          for (let i = 0; i <= w; i += 4)
+            x.lineTo(
+              i,
+              y +
+                Math.sin((i / w) * 12 + phase) *
+                  h *
+                  0.025 *
+                  Math.sin(Math.PI * level) +
+                Math.sin((i / w) * 23 - phase * 1.7) * h * 0.009,
+            );
+          x.lineTo(w, h);
+          x.closePath();
+          x.clip();
+          g = x.createLinearGradient(0, y, 0, h);
+          g.addColorStop(0, "#b87b48");
+          g.addColorStop(0.12, "#8c492a");
+          g.addColorStop(1, "#3b2119");
+          x.fillStyle = g;
+          x.fillRect(0, 0, w, h);
+          for (let j = 0; j < 30; j++) {
+            let xx = (((j * 113.7 + Math.sin(phase + j) * 11) % w) + w) % w,
+              yy = y + 8 + ((j * 31) % Math.max(12, h - y));
+            x.fillStyle = "#f7d6ab25";
+            x.beginPath();
+            x.ellipse(xx, yy, 2 + (j % 5), 1 + (j % 3), 0, 0, Math.PI * 2);
+            x.fill();
+          }
+          copy("#fff0d5");
+          x.restore();
+          // Circular coffee portrait, kept above the liquid.
+          let cx = w * 0.755,
+            cy = h * 0.48,
+            r = Math.min(w * 0.205, h * 0.35);
+          x.save();
+          x.shadowColor = "#2f190d55";
+          x.shadowBlur = 24;
+          x.shadowOffsetY = 10;
+          x.fillStyle = "#d7bda0";
+          x.beginPath();
+          x.arc(cx, cy, r + 4, 0, Math.PI * 2);
+          x.fill();
+          x.shadowColor = "transparent";
+          x.beginPath();
+          x.arc(cx, cy, r, 0, Math.PI * 2);
+          x.clip();
+          if (!coverImage(x, coffeePhoto, cx - r, cy - r, 2 * r, 2 * r)) {
+            x.fillStyle = "#af8c65";
+            x.fillRect(cx - r, cy - r, 2 * r, 2 * r);
+            x.fillStyle = "#e8d8bf";
+            x.beginPath();
+            x.arc(cx, cy, r * 0.87, 0, Math.PI * 2);
+            x.fill();
+            x.strokeStyle = "#e9d9c0";
+            x.lineWidth = r * 0.18;
+            x.beginPath();
+            x.ellipse(cx + r * 0.67, cy, r * 0.22, r * 0.32, 0, 0, Math.PI * 2);
+            x.stroke();
+            x.fillStyle = "#f9ecda";
+            x.beginPath();
+            x.arc(cx, cy, r * 0.68, 0, Math.PI * 2);
+            x.fill();
+            x.fillStyle = "#9c552c";
+            x.beginPath();
+            x.arc(cx, cy, r * 0.59, 0, Math.PI * 2);
+            x.fill();
+            x.fillStyle = "#f0d5ae";
+            for (let i = 0; i < 5; i++) {
+              x.beginPath();
+              x.ellipse(
+                cx,
+                cy - r * 0.28 + i * r * 0.11,
+                r * (0.31 - i * 0.038),
+                r * 0.11,
+                0,
+                0,
+                Math.PI * 2,
+              );
+              x.fill();
+            }
+            x.strokeStyle = "#f0d5ae";
+            x.lineWidth = r * 0.035;
+            x.beginPath();
+            x.moveTo(cx, cy - r * 0.32);
+            x.lineTo(cx, cy + r * 0.35);
+            x.stroke();
+          }
+          x.restore();
+          if (target > level + 0.008) {
+            x.beginPath();
+            x.moveTo(w * 0.97, 0);
+            x.bezierCurveTo(
+              w * 0.94,
+              h * 0.16,
+              w * 0.98,
+              Math.max(0, y * 0.65),
+              w * 0.95,
+              y,
+            );
+            x.strokeStyle = "#ad7545";
+            x.lineWidth = Math.max(6, w * 0.013);
+            x.stroke();
+            x.strokeStyle = "#e5b87c";
+            x.lineWidth = 2;
+            x.stroke();
+          }
+          frame = requestAnimationFrame(loop);
+        }
+        loop();
+        demoRun = () => anim(3900, (p) => set(smooth(p)));
+        resetRun = () => {
+          target = level = 0;
+          range.value = 0;
+        };
+        return () => {
+          cancelAnimationFrame(frame);
+          off.forEach((f) => f());
+        };
+      }
+
+      function trail() {
+        scene.classList.add("trail-scene", "center");
+        scene.innerHTML =
+          '<h2 class="hero-type">Somewhere<br><em>worth going.</em></h2><div class="trail-caption">ELSEWHERE JOURNAL · Find your next escape</div>';
+        let last = [-1, -1],
+          count = 0;
+        function spawn(x, y, force = false) {
+          if (!force && Math.hypot(x - last[0], y - last[1]) < 0.075) return;
+          last = [x, y];
+          let im = document.createElement("div");
+          im.className = "trail-pic art";
+          im.style.backgroundImage = landmarkBG(count);
+          im.style.left = x * 100 + "%";
+          im.style.top = y * 100 + "%";
+          im.style.setProperty("--r", ((count * 29) % 31) - 15 + "deg");
+          im.style.zIndex = 3 + (count % 15);
+          count++;
+          scene.append(im);
+          let pics = scene.querySelectorAll(".trail-pic");
+          if (pics.length > 19) pics[0].remove();
+          im.addEventListener("animationend", () => im.remove(), {
+            once: true,
+          });
+        }
+        let off = [
+          listen(scene, "pointermove", (e) => spawn(...point(e))),
+          listen(scene, "pointerdown", (e) => spawn(...point(e), true)),
+        ];
+        demoRun = () =>
+          anim(
+            3800,
+            (p) => {
+              let x = 0.12 + 0.76 * p,
+                y = 0.49 + 0.23 * Math.sin(p * Math.PI * 3);
+              setCursor(x, y);
+              spawn(x, y);
+            },
+            () => (cursor.style.display = "none"),
+          );
+        resetRun = () => {
+          scene.querySelectorAll(".trail-pic").forEach((e) => e.remove());
+          last = [-1, -1];
+          count = 0;
+        };
+        return () => off.forEach((f) => f());
+      }
+      const menuPhotos = [
+        {
+          src: "https://images.pexels.com/photos/29253300/pexels-photo-29253300.jpeg?auto=compress&cs=tinysrgb&w=1000",
+          alt: "Mediterranean dishes shared around a table",
+          fallback:
+            "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20360%20210%22%3E%3Crect%20width%3D%22360%22%20height%3D%22210%22%20fill%3D%22%23b9a68d%22%2F%3E%3Cpath%20d%3D%22M0%20185L360%2015M0%20210L360%2040%22%20stroke%3D%22%23ffffff%22%20opacity%3D%22.12%22%20stroke-width%3D%222%22%2F%3E%3Cellipse%20cx%3D%22182%22%20cy%3D%22111%22%20rx%3D%22127%22%20ry%3D%2291%22%20fill%3D%22%23c7c4b2%22%2F%3E%3Cellipse%20cx%3D%22180%22%20cy%3D%22105%22%20rx%3D%22121%22%20ry%3D%2287%22%20fill%3D%22%23f6efdd%22%2F%3E%3Cellipse%20cx%3D%22180%22%20cy%3D%22105%22%20rx%3D%2299%22%20ry%3D%2269%22%20fill%3D%22%23e2d9bf%22%2F%3E%3Cellipse%20cx%3D%22161%22%20cy%3D%22132%22%20rx%3D%2213%22%20ry%3D%224%22%20transform%3D%22rotate%28169%20161%20132%29%22%20fill%3D%22%23687e48%22%2F%3E%3Cellipse%20cx%3D%22240%22%20cy%3D%2290%22%20rx%3D%229%22%20ry%3D%226%22%20transform%3D%22rotate%28124%20240%2090%29%22%20fill%3D%22%23b5a762%22%2F%3E%3Cellipse%20cx%3D%22166%22%20cy%3D%22105%22%20rx%3D%227%22%20ry%3D%226%22%20transform%3D%22rotate%2849%20166%20105%29%22%20fill%3D%22%23435838%22%2F%3E%3Cellipse%20cx%3D%22153%22%20cy%3D%2274%22%20rx%3D%2211%22%20ry%3D%225%22%20transform%3D%22rotate%28120%20153%2074%29%22%20fill%3D%22%23435838%22%2F%3E%3Cellipse%20cx%3D%22195%22%20cy%3D%2293%22%20rx%3D%2212%22%20ry%3D%225%22%20transform%3D%22rotate%2816%20195%2093%29%22%20fill%3D%22%23435838%22%2F%3E%3Cellipse%20cx%3D%22222%22%20cy%3D%22122%22%20rx%3D%229%22%20ry%3D%224%22%20transform%3D%22rotate%28166%20222%20122%29%22%20fill%3D%22%23687e48%22%2F%3E%3Cellipse%20cx%3D%22196%22%20cy%3D%2297%22%20rx%3D%2212%22%20ry%3D%225%22%20transform%3D%22rotate%28108%20196%2097%29%22%20fill%3D%22%23435838%22%2F%3E%3Cellipse%20cx%3D%22131%22%20cy%3D%22114%22%20rx%3D%226%22%20ry%3D%227%22%20transform%3D%22rotate%2855%20131%20114%29%22%20fill%3D%22%23435838%22%2F%3E%3Cellipse%20cx%3D%22136%22%20cy%3D%22107%22%20rx%3D%2211%22%20ry%3D%229%22%20transform%3D%22rotate%2892%20136%20107%29%22%20fill%3D%22%23a34430%22%2F%3E%3Cellipse%20cx%3D%22114%22%20cy%3D%2296%22%20rx%3D%228%22%20ry%3D%224%22%20transform%3D%22rotate%28110%20114%2096%29%22%20fill%3D%22%23b5a762%22%2F%3E%3Cellipse%20cx%3D%22158%22%20cy%3D%2298%22%20rx%3D%228%22%20ry%3D%227%22%20transform%3D%22rotate%2892%20158%2098%29%22%20fill%3D%22%23a34430%22%2F%3E%3Cellipse%20cx%3D%22233%22%20cy%3D%2284%22%20rx%3D%2210%22%20ry%3D%225%22%20transform%3D%22rotate%28135%20233%2084%29%22%20fill%3D%22%23435838%22%2F%3E%3Cellipse%20cx%3D%22113%22%20cy%3D%2273%22%20rx%3D%226%22%20ry%3D%228%22%20transform%3D%22rotate%2888%20113%2073%29%22%20fill%3D%22%23a34430%22%2F%3E%3Cellipse%20cx%3D%22225%22%20cy%3D%2278%22%20rx%3D%2213%22%20ry%3D%229%22%20transform%3D%22rotate%2835%20225%2078%29%22%20fill%3D%22%23b5a762%22%2F%3E%3Cellipse%20cx%3D%22157%22%20cy%3D%2288%22%20rx%3D%2213%22%20ry%3D%225%22%20transform%3D%22rotate%2820%20157%2088%29%22%20fill%3D%22%23b5a762%22%2F%3E%3Cellipse%20cx%3D%22150%22%20cy%3D%22102%22%20rx%3D%2212%22%20ry%3D%224%22%20transform%3D%22rotate%2815%20150%20102%29%22%20fill%3D%22%23687e48%22%2F%3E%3Cellipse%20cx%3D%22201%22%20cy%3D%22122%22%20rx%3D%229%22%20ry%3D%226%22%20transform%3D%22rotate%2883%20201%20122%29%22%20fill%3D%22%23a34430%22%2F%3E%3Cellipse%20cx%3D%22135%22%20cy%3D%2298%22%20rx%3D%2210%22%20ry%3D%227%22%20transform%3D%22rotate%2852%20135%2098%29%22%20fill%3D%22%23c5773b%22%2F%3E%3Cellipse%20cx%3D%22220%22%20cy%3D%2277%22%20rx%3D%2211%22%20ry%3D%225%22%20transform%3D%22rotate%2824%20220%2077%29%22%20fill%3D%22%23b5a762%22%2F%3E%3Cellipse%20cx%3D%22183%22%20cy%3D%2285%22%20rx%3D%226%22%20ry%3D%229%22%20transform%3D%22rotate%28101%20183%2085%29%22%20fill%3D%22%23a34430%22%2F%3E%3Cellipse%20cx%3D%22229%22%20cy%3D%22135%22%20rx%3D%2211%22%20ry%3D%225%22%20transform%3D%22rotate%2869%20229%20135%29%22%20fill%3D%22%23a34430%22%2F%3E%3Cellipse%20cx%3D%22232%22%20cy%3D%2288%22%20rx%3D%2211%22%20ry%3D%226%22%20transform%3D%22rotate%284%20232%2088%29%22%20fill%3D%22%23b5a762%22%2F%3E%3Cellipse%20cx%3D%22146%22%20cy%3D%2299%22%20rx%3D%2211%22%20ry%3D%227%22%20transform%3D%22rotate%28102%20146%2099%29%22%20fill%3D%22%23687e48%22%2F%3E%3Cellipse%20cx%3D%22125%22%20cy%3D%2291%22%20rx%3D%227%22%20ry%3D%225%22%20transform%3D%22rotate%2837%20125%2091%29%22%20fill%3D%22%23b5a762%22%2F%3E%3Cellipse%20cx%3D%22142%22%20cy%3D%2281%22%20rx%3D%227%22%20ry%3D%226%22%20transform%3D%22rotate%286%20142%2081%29%22%20fill%3D%22%23687e48%22%2F%3E%3Cellipse%20cx%3D%22226%22%20cy%3D%2288%22%20rx%3D%229%22%20ry%3D%225%22%20transform%3D%22rotate%28117%20226%2088%29%22%20fill%3D%22%23687e48%22%2F%3E%3Cellipse%20cx%3D%22193%22%20cy%3D%22101%22%20rx%3D%2210%22%20ry%3D%225%22%20transform%3D%22rotate%28111%20193%20101%29%22%20fill%3D%22%23687e48%22%2F%3E%3Cellipse%20cx%3D%22164%22%20cy%3D%22121%22%20rx%3D%226%22%20ry%3D%225%22%20transform%3D%22rotate%2812%20164%20121%29%22%20fill%3D%22%23687e48%22%2F%3E%3Cpath%20d%3D%22M204%20109q-13%20-12%20-18%200q9%2010%2018%200%22%20fill%3D%22%23597449%22%20opacity%3D%22.85%22%2F%3E%3Cpath%20d%3D%22M224%20122q-13%20-12%20-18%200q9%2010%2018%200%22%20fill%3D%22%23597449%22%20opacity%3D%22.85%22%2F%3E%3Cpath%20d%3D%22M186%2072q-13%20-12%20-18%200q9%2010%2018%200%22%20fill%3D%22%23597449%22%20opacity%3D%22.85%22%2F%3E%3Cpath%20d%3D%22M164%20136q-13%20-12%20-18%200q9%2010%2018%200%22%20fill%3D%22%23597449%22%20opacity%3D%22.85%22%2F%3E%3Cpath%20d%3D%22M220%2092q-13%20-12%20-18%200q9%2010%2018%200%22%20fill%3D%22%23597449%22%20opacity%3D%22.85%22%2F%3E%3Cpath%20d%3D%22M134%20125q-13%20-12%20-18%200q9%2010%2018%200%22%20fill%3D%22%23597449%22%20opacity%3D%22.85%22%2F%3E%3Cpath%20d%3D%22M209%2073q-13%20-12%20-18%200q9%2010%2018%200%22%20fill%3D%22%23597449%22%20opacity%3D%22.85%22%2F%3E%3Cpath%20d%3D%22M131%20118q-13%20-12%20-18%200q9%2010%2018%200%22%20fill%3D%22%23597449%22%20opacity%3D%22.85%22%2F%3E%3Cpath%20d%3D%22M187%20101q-13%20-12%20-18%200q9%2010%2018%200%22%20fill%3D%22%23597449%22%20opacity%3D%22.85%22%2F%3E%3Cpath%20d%3D%22M228%2084q-13%20-12%20-18%200q9%2010%2018%200%22%20fill%3D%22%23597449%22%20opacity%3D%22.85%22%2F%3E%3Cpath%20d%3D%22M192%2073q-13%20-12%20-18%200q9%2010%2018%200%22%20fill%3D%22%23597449%22%20opacity%3D%22.85%22%2F%3E%3Cpath%20d%3D%22M134%20100q-13%20-12%20-18%200q9%2010%2018%200%22%20fill%3D%22%23597449%22%20opacity%3D%22.85%22%2F%3E%3C%2Fsvg%3E",
+        },
+        {
+          src: "https://images.pexels.com/photos/4669302/pexels-photo-4669302.jpeg?auto=compress&cs=tinysrgb&w=1000",
+          alt: "Burrata and tomatoes",
+          fallback:
+            "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20360%20210%22%3E%3Crect%20width%3D%22360%22%20height%3D%22210%22%20fill%3D%22%23a6a593%22%2F%3E%3Cpath%20d%3D%22M0%20185L360%2015M0%20210L360%2040%22%20stroke%3D%22%23ffffff%22%20opacity%3D%22.12%22%20stroke-width%3D%222%22%2F%3E%3Cellipse%20cx%3D%22182%22%20cy%3D%22111%22%20rx%3D%22127%22%20ry%3D%2291%22%20fill%3D%22%23c7c4b2%22%2F%3E%3Cellipse%20cx%3D%22180%22%20cy%3D%22105%22%20rx%3D%22121%22%20ry%3D%2287%22%20fill%3D%22%23f6efdd%22%2F%3E%3Cellipse%20cx%3D%22180%22%20cy%3D%22105%22%20rx%3D%2299%22%20ry%3D%2269%22%20fill%3D%22%23e2d9bf%22%2F%3E%3Cellipse%20cx%3D%22149%22%20cy%3D%22141%22%20rx%3D%228%22%20ry%3D%228%22%20transform%3D%22rotate%28169%20149%20141%29%22%20fill%3D%22%23687e48%22%2F%3E%3Cellipse%20cx%3D%22158%22%20cy%3D%22112%22%20rx%3D%2212%22%20ry%3D%228%22%20transform%3D%22rotate%28148%20158%20112%29%22%20fill%3D%22%23687e48%22%2F%3E%3Cellipse%20cx%3D%22123%22%20cy%3D%22130%22%20rx%3D%228%22%20ry%3D%229%22%20transform%3D%22rotate%2896%20123%20130%29%22%20fill%3D%22%23b5a762%22%2F%3E%3Cellipse%20cx%3D%22225%22%20cy%3D%2292%22%20rx%3D%228%22%20ry%3D%224%22%20transform%3D%22rotate%2813%20225%2092%29%22%20fill%3D%22%23b5a762%22%2F%3E%3Cellipse%20cx%3D%22159%22%20cy%3D%22140%22%20rx%3D%2213%22%20ry%3D%228%22%20transform%3D%22rotate%2856%20159%20140%29%22%20fill%3D%22%23b5a762%22%2F%3E%3Cellipse%20cx%3D%22149%22%20cy%3D%22125%22%20rx%3D%2212%22%20ry%3D%229%22%20transform%3D%22rotate%28122%20149%20125%29%22%20fill%3D%22%23b5a762%22%2F%3E%3Cellipse%20cx%3D%22129%22%20cy%3D%2294%22%20rx%3D%227%22%20ry%3D%226%22%20transform%3D%22rotate%2896%20129%2094%29%22%20fill%3D%22%23b5a762%22%2F%3E%3Cellipse%20cx%3D%22161%22%20cy%3D%22128%22%20rx%3D%2212%22%20ry%3D%227%22%20transform%3D%22rotate%2834%20161%20128%29%22%20fill%3D%22%23435838%22%2F%3E%3Cellipse%20cx%3D%22154%22%20cy%3D%22109%22%20rx%3D%227%22%20ry%3D%228%22%20transform%3D%22rotate%2860%20154%20109%29%22%20fill%3D%22%23c5773b%22%2F%3E%3Cellipse%20cx%3D%22187%22%20cy%3D%22118%22%20rx%3D%2213%22%20ry%3D%229%22%20transform%3D%22rotate%2868%20187%20118%29%22%20fill%3D%22%23c5773b%22%2F%3E%3Cellipse%20cx%3D%22192%22%20cy%3D%22144%22%20rx%3D%2213%22%20ry%3D%229%22%20transform%3D%22rotate%28130%20192%20144%29%22%20fill%3D%22%23435838%22%2F%3E%3Cellipse%20cx%3D%22165%22%20cy%3D%22113%22%20rx%3D%229%22%20ry%3D%228%22%20transform%3D%22rotate%28150%20165%20113%29%22%20fill%3D%22%23c5773b%22%2F%3E%3Cellipse%20cx%3D%22153%22%20cy%3D%22131%22%20rx%3D%226%22%20ry%3D%227%22%20transform%3D%22rotate%2830%20153%20131%29%22%20fill%3D%22%23687e48%22%2F%3E%3Cellipse%20cx%3D%22233%22%20cy%3D%2285%22%20rx%3D%227%22%20ry%3D%228%22%20transform%3D%22rotate%2898%20233%2085%29%22%20fill%3D%22%23687e48%22%2F%3E%3Cellipse%20cx%3D%22177%22%20cy%3D%22116%22%20rx%3D%229%22%20ry%3D%226%22%20transform%3D%22rotate%28114%20177%20116%29%22%20fill%3D%22%23c5773b%22%2F%3E%3Cellipse%20cx%3D%22160%22%20cy%3D%2283%22%20rx%3D%2212%22%20ry%3D%225%22%20transform%3D%22rotate%2836%20160%2083%29%22%20fill%3D%22%23c5773b%22%2F%3E%3Cellipse%20cx%3D%22234%22%20cy%3D%22131%22%20rx%3D%226%22%20ry%3D%224%22%20transform%3D%22rotate%2861%20234%20131%29%22%20fill%3D%22%23c5773b%22%2F%3E%3Cellipse%20cx%3D%22211%22%20cy%3D%2298%22%20rx%3D%227%22%20ry%3D%224%22%20transform%3D%22rotate%2838%20211%2098%29%22%20fill%3D%22%23c5773b%22%2F%3E%3Cellipse%20cx%3D%22113%22%20cy%3D%22116%22%20rx%3D%2211%22%20ry%3D%226%22%20transform%3D%22rotate%28113%20113%20116%29%22%20fill%3D%22%23687e48%22%2F%3E%3Cellipse%20cx%3D%22218%22%20cy%3D%2294%22%20rx%3D%229%22%20ry%3D%229%22%20transform%3D%22rotate%2876%20218%2094%29%22%20fill%3D%22%23435838%22%2F%3E%3Cellipse%20cx%3D%22163%22%20cy%3D%2265%22%20rx%3D%229%22%20ry%3D%227%22%20transform%3D%22rotate%28146%20163%2065%29%22%20fill%3D%22%23435838%22%2F%3E%3Cellipse%20cx%3D%22165%22%20cy%3D%22145%22%20rx%3D%2210%22%20ry%3D%224%22%20transform%3D%22rotate%2843%20165%20145%29%22%20fill%3D%22%23c5773b%22%2F%3E%3Cellipse%20cx%3D%22211%22%20cy%3D%22123%22%20rx%3D%226%22%20ry%3D%226%22%20transform%3D%22rotate%2870%20211%20123%29%22%20fill%3D%22%23c5773b%22%2F%3E%3Cellipse%20cx%3D%22216%22%20cy%3D%2291%22%20rx%3D%2212%22%20ry%3D%229%22%20transform%3D%22rotate%2860%20216%2091%29%22%20fill%3D%22%23c5773b%22%2F%3E%3Cellipse%20cx%3D%22152%22%20cy%3D%2272%22%20rx%3D%2213%22%20ry%3D%224%22%20transform%3D%22rotate%2840%20152%2072%29%22%20fill%3D%22%23a34430%22%2F%3E%3Cellipse%20cx%3D%22182%22%20cy%3D%2283%22%20rx%3D%226%22%20ry%3D%229%22%20transform%3D%22rotate%2848%20182%2083%29%22%20fill%3D%22%23c5773b%22%2F%3E%3Cellipse%20cx%3D%22148%22%20cy%3D%2280%22%20rx%3D%2212%22%20ry%3D%227%22%20transform%3D%22rotate%2819%20148%2080%29%22%20fill%3D%22%23435838%22%2F%3E%3Cellipse%20cx%3D%22199%22%20cy%3D%22132%22%20rx%3D%2213%22%20ry%3D%227%22%20transform%3D%22rotate%2863%20199%20132%29%22%20fill%3D%22%23c5773b%22%2F%3E%3Cellipse%20cx%3D%22179%22%20cy%3D%22104%22%20rx%3D%2237%22%20ry%3D%2228%22%20fill%3D%22%23fff5db%22%20stroke%3D%22%23e2d5b7%22%20stroke-width%3D%222%22%2F%3E%3Cpath%20d%3D%22M147%2067q-13%20-12%20-18%200q9%2010%2018%200%22%20fill%3D%22%23597449%22%20opacity%3D%22.85%22%2F%3E%3Cpath%20d%3D%22M163%20101q-13%20-12%20-18%200q9%2010%2018%200%22%20fill%3D%22%23597449%22%20opacity%3D%22.85%22%2F%3E%3Cpath%20d%3D%22M201%2085q-13%20-12%20-18%200q9%2010%2018%200%22%20fill%3D%22%23597449%22%20opacity%3D%22.85%22%2F%3E%3Cpath%20d%3D%22M191%2091q-13%20-12%20-18%200q9%2010%2018%200%22%20fill%3D%22%23597449%22%20opacity%3D%22.85%22%2F%3E%3Cpath%20d%3D%22M138%2077q-13%20-12%20-18%200q9%2010%2018%200%22%20fill%3D%22%23597449%22%20opacity%3D%22.85%22%2F%3E%3Cpath%20d%3D%22M227%20137q-13%20-12%20-18%200q9%2010%2018%200%22%20fill%3D%22%23597449%22%20opacity%3D%22.85%22%2F%3E%3Cpath%20d%3D%22M226%2091q-13%20-12%20-18%200q9%2010%2018%200%22%20fill%3D%22%23597449%22%20opacity%3D%22.85%22%2F%3E%3Cpath%20d%3D%22M186%2069q-13%20-12%20-18%200q9%2010%2018%200%22%20fill%3D%22%23597449%22%20opacity%3D%22.85%22%2F%3E%3Cpath%20d%3D%22M162%20130q-13%20-12%20-18%200q9%2010%2018%200%22%20fill%3D%22%23597449%22%20opacity%3D%22.85%22%2F%3E%3Cpath%20d%3D%22M191%20137q-13%20-12%20-18%200q9%2010%2018%200%22%20fill%3D%22%23597449%22%20opacity%3D%22.85%22%2F%3E%3Cpath%20d%3D%22M204%2086q-13%20-12%20-18%200q9%2010%2018%200%22%20fill%3D%22%23597449%22%20opacity%3D%22.85%22%2F%3E%3Cpath%20d%3D%22M190%2098q-13%20-12%20-18%200q9%2010%2018%200%22%20fill%3D%22%23597449%22%20opacity%3D%22.85%22%2F%3E%3C%2Fsvg%3E",
+        },
+        {
+          src: "https://images.pexels.com/photos/33691791/pexels-photo-33691791.jpeg?auto=compress&cs=tinysrgb&w=1000",
+          alt: "Greek salad with feta and olives",
+          fallback:
+            "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20360%20210%22%3E%3Crect%20width%3D%22360%22%20height%3D%22210%22%20fill%3D%22%23b1ab8d%22%2F%3E%3Cpath%20d%3D%22M0%20185L360%2015M0%20210L360%2040%22%20stroke%3D%22%23ffffff%22%20opacity%3D%22.12%22%20stroke-width%3D%222%22%2F%3E%3Cellipse%20cx%3D%22182%22%20cy%3D%22111%22%20rx%3D%22127%22%20ry%3D%2291%22%20fill%3D%22%23c7c4b2%22%2F%3E%3Cellipse%20cx%3D%22180%22%20cy%3D%22105%22%20rx%3D%22121%22%20ry%3D%2287%22%20fill%3D%22%23f6efdd%22%2F%3E%3Cellipse%20cx%3D%22180%22%20cy%3D%22105%22%20rx%3D%2299%22%20ry%3D%2269%22%20fill%3D%22%23e2d9bf%22%2F%3E%3Cellipse%20cx%3D%22228%22%20cy%3D%2290%22%20rx%3D%227%22%20ry%3D%229%22%20transform%3D%22rotate%2897%20228%2090%29%22%20fill%3D%22%23a34430%22%2F%3E%3Cellipse%20cx%3D%22230%22%20cy%3D%22106%22%20rx%3D%2213%22%20ry%3D%224%22%20transform%3D%22rotate%2833%20230%20106%29%22%20fill%3D%22%23a34430%22%2F%3E%3Cellipse%20cx%3D%22168%22%20cy%3D%22137%22%20rx%3D%226%22%20ry%3D%225%22%20transform%3D%22rotate%2827%20168%20137%29%22%20fill%3D%22%23a34430%22%2F%3E%3Cellipse%20cx%3D%22144%22%20cy%3D%22140%22%20rx%3D%2210%22%20ry%3D%225%22%20transform%3D%22rotate%28104%20144%20140%29%22%20fill%3D%22%23b5a762%22%2F%3E%3Cellipse%20cx%3D%22218%22%20cy%3D%2292%22%20rx%3D%229%22%20ry%3D%224%22%20transform%3D%22rotate%2894%20218%2092%29%22%20fill%3D%22%23b5a762%22%2F%3E%3Cellipse%20cx%3D%22163%22%20cy%3D%22137%22%20rx%3D%2213%22%20ry%3D%226%22%20transform%3D%22rotate%2872%20163%20137%29%22%20fill%3D%22%23c5773b%22%2F%3E%3Cellipse%20cx%3D%22167%22%20cy%3D%22130%22%20rx%3D%229%22%20ry%3D%229%22%20transform%3D%22rotate%28134%20167%20130%29%22%20fill%3D%22%23435838%22%2F%3E%3Cellipse%20cx%3D%22187%22%20cy%3D%2268%22%20rx%3D%228%22%20ry%3D%225%22%20transform%3D%22rotate%28107%20187%2068%29%22%20fill%3D%22%23435838%22%2F%3E%3Cellipse%20cx%3D%22243%22%20cy%3D%2295%22%20rx%3D%2213%22%20ry%3D%226%22%20transform%3D%22rotate%2824%20243%2095%29%22%20fill%3D%22%23a34430%22%2F%3E%3Cellipse%20cx%3D%22135%22%20cy%3D%22102%22%20rx%3D%227%22%20ry%3D%228%22%20transform%3D%22rotate%2824%20135%20102%29%22%20fill%3D%22%23435838%22%2F%3E%3Cellipse%20cx%3D%22210%22%20cy%3D%22100%22%20rx%3D%2213%22%20ry%3D%228%22%20transform%3D%22rotate%28158%20210%20100%29%22%20fill%3D%22%23a34430%22%2F%3E%3Cellipse%20cx%3D%22212%22%20cy%3D%22111%22%20rx%3D%2210%22%20ry%3D%229%22%20transform%3D%22rotate%2816%20212%20111%29%22%20fill%3D%22%23435838%22%2F%3E%3Cellipse%20cx%3D%22157%22%20cy%3D%22119%22%20rx%3D%2211%22%20ry%3D%229%22%20transform%3D%22rotate%2875%20157%20119%29%22%20fill%3D%22%23a34430%22%2F%3E%3Cellipse%20cx%3D%22114%22%20cy%3D%22132%22%20rx%3D%229%22%20ry%3D%228%22%20transform%3D%22rotate%2856%20114%20132%29%22%20fill%3D%22%23c5773b%22%2F%3E%3Cellipse%20cx%3D%22170%22%20cy%3D%22112%22%20rx%3D%227%22%20ry%3D%229%22%20transform%3D%22rotate%2897%20170%20112%29%22%20fill%3D%22%23c5773b%22%2F%3E%3Cellipse%20cx%3D%22119%22%20cy%3D%22124%22%20rx%3D%2211%22%20ry%3D%224%22%20transform%3D%22rotate%28141%20119%20124%29%22%20fill%3D%22%23435838%22%2F%3E%3Cellipse%20cx%3D%22149%22%20cy%3D%2267%22%20rx%3D%2210%22%20ry%3D%229%22%20transform%3D%22rotate%28165%20149%2067%29%22%20fill%3D%22%23687e48%22%2F%3E%3Cellipse%20cx%3D%22171%22%20cy%3D%22131%22%20rx%3D%2213%22%20ry%3D%226%22%20transform%3D%22rotate%28101%20171%20131%29%22%20fill%3D%22%23a34430%22%2F%3E%3Cellipse%20cx%3D%22158%22%20cy%3D%2286%22%20rx%3D%2211%22%20ry%3D%228%22%20transform%3D%22rotate%28152%20158%2086%29%22%20fill%3D%22%23687e48%22%2F%3E%3Cellipse%20cx%3D%22120%22%20cy%3D%22141%22%20rx%3D%2211%22%20ry%3D%225%22%20transform%3D%22rotate%2885%20120%20141%29%22%20fill%3D%22%23435838%22%2F%3E%3Cellipse%20cx%3D%22129%22%20cy%3D%2266%22%20rx%3D%2212%22%20ry%3D%229%22%20transform%3D%22rotate%2841%20129%2066%29%22%20fill%3D%22%23b5a762%22%2F%3E%3Cellipse%20cx%3D%22217%22%20cy%3D%22117%22%20rx%3D%2210%22%20ry%3D%228%22%20transform%3D%22rotate%28138%20217%20117%29%22%20fill%3D%22%23687e48%22%2F%3E%3Cellipse%20cx%3D%22193%22%20cy%3D%22116%22%20rx%3D%2210%22%20ry%3D%228%22%20transform%3D%22rotate%288%20193%20116%29%22%20fill%3D%22%23687e48%22%2F%3E%3Cellipse%20cx%3D%22214%22%20cy%3D%22139%22%20rx%3D%2211%22%20ry%3D%227%22%20transform%3D%22rotate%2836%20214%20139%29%22%20fill%3D%22%23435838%22%2F%3E%3Cellipse%20cx%3D%22146%22%20cy%3D%22121%22%20rx%3D%226%22%20ry%3D%224%22%20transform%3D%22rotate%28124%20146%20121%29%22%20fill%3D%22%23435838%22%2F%3E%3Cellipse%20cx%3D%22116%22%20cy%3D%22105%22%20rx%3D%229%22%20ry%3D%228%22%20transform%3D%22rotate%28118%20116%20105%29%22%20fill%3D%22%23c5773b%22%2F%3E%3Cellipse%20cx%3D%22208%22%20cy%3D%2278%22%20rx%3D%226%22%20ry%3D%229%22%20transform%3D%22rotate%28152%20208%2078%29%22%20fill%3D%22%23687e48%22%2F%3E%3Cellipse%20cx%3D%22140%22%20cy%3D%22141%22%20rx%3D%228%22%20ry%3D%225%22%20transform%3D%22rotate%28135%20140%20141%29%22%20fill%3D%22%23a34430%22%2F%3E%3Cpath%20d%3D%22M174%2072q-13%20-12%20-18%200q9%2010%2018%200%22%20fill%3D%22%23597449%22%20opacity%3D%22.85%22%2F%3E%3Cpath%20d%3D%22M226%20137q-13%20-12%20-18%200q9%2010%2018%200%22%20fill%3D%22%23597449%22%20opacity%3D%22.85%22%2F%3E%3Cpath%20d%3D%22M162%2097q-13%20-12%20-18%200q9%2010%2018%200%22%20fill%3D%22%23597449%22%20opacity%3D%22.85%22%2F%3E%3Cpath%20d%3D%22M162%20121q-13%20-12%20-18%200q9%2010%2018%200%22%20fill%3D%22%23597449%22%20opacity%3D%22.85%22%2F%3E%3Cpath%20d%3D%22M228%2077q-13%20-12%20-18%200q9%2010%2018%200%22%20fill%3D%22%23597449%22%20opacity%3D%22.85%22%2F%3E%3Cpath%20d%3D%22M167%20114q-13%20-12%20-18%200q9%2010%2018%200%22%20fill%3D%22%23597449%22%20opacity%3D%22.85%22%2F%3E%3Cpath%20d%3D%22M204%20127q-13%20-12%20-18%200q9%2010%2018%200%22%20fill%3D%22%23597449%22%20opacity%3D%22.85%22%2F%3E%3Cpath%20d%3D%22M168%2090q-13%20-12%20-18%200q9%2010%2018%200%22%20fill%3D%22%23597449%22%20opacity%3D%22.85%22%2F%3E%3Cpath%20d%3D%22M182%20139q-13%20-12%20-18%200q9%2010%2018%200%22%20fill%3D%22%23597449%22%20opacity%3D%22.85%22%2F%3E%3Cpath%20d%3D%22M195%20125q-13%20-12%20-18%200q9%2010%2018%200%22%20fill%3D%22%23597449%22%20opacity%3D%22.85%22%2F%3E%3Cpath%20d%3D%22M223%2095q-13%20-12%20-18%200q9%2010%2018%200%22%20fill%3D%22%23597449%22%20opacity%3D%22.85%22%2F%3E%3Cpath%20d%3D%22M172%2079q-13%20-12%20-18%200q9%2010%2018%200%22%20fill%3D%22%23597449%22%20opacity%3D%22.85%22%2F%3E%3C%2Fsvg%3E",
+        },
+        {
+          src: "https://images.pexels.com/photos/31233881/pexels-photo-31233881.jpeg?auto=compress&cs=tinysrgb&w=1000",
+          alt: "Herb roasted chicken with potatoes",
+          fallback:
+            "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20360%20210%22%3E%3Crect%20width%3D%22360%22%20height%3D%22210%22%20fill%3D%22%23a98d6f%22%2F%3E%3Cpath%20d%3D%22M0%20185L360%2015M0%20210L360%2040%22%20stroke%3D%22%23ffffff%22%20opacity%3D%22.12%22%20stroke-width%3D%222%22%2F%3E%3Cellipse%20cx%3D%22182%22%20cy%3D%22111%22%20rx%3D%22127%22%20ry%3D%2291%22%20fill%3D%22%23c7c4b2%22%2F%3E%3Cellipse%20cx%3D%22180%22%20cy%3D%22105%22%20rx%3D%22121%22%20ry%3D%2287%22%20fill%3D%22%23f6efdd%22%2F%3E%3Cellipse%20cx%3D%22180%22%20cy%3D%22105%22%20rx%3D%2299%22%20ry%3D%2269%22%20fill%3D%22%23e2d9bf%22%2F%3E%3Cellipse%20cx%3D%22172%22%20cy%3D%22106%22%20rx%3D%2265%22%20ry%3D%2240%22%20transform%3D%22rotate%28-19%20172%20106%29%22%20fill%3D%22%23a76c36%22%2F%3E%3Cellipse%20cx%3D%22172%22%20cy%3D%22100%22%20rx%3D%2258%22%20ry%3D%2232%22%20transform%3D%22rotate%28-19%20172%20100%29%22%20fill%3D%22%23c18b4a%22%2F%3E%3Cpath%20d%3D%22M132%2091q-13%20-12%20-18%200q9%2010%2018%200%22%20fill%3D%22%23597449%22%20opacity%3D%22.85%22%2F%3E%3Cpath%20d%3D%22M223%2095q-13%20-12%20-18%200q9%2010%2018%200%22%20fill%3D%22%23597449%22%20opacity%3D%22.85%22%2F%3E%3Cpath%20d%3D%22M180%20108q-13%20-12%20-18%200q9%2010%2018%200%22%20fill%3D%22%23597449%22%20opacity%3D%22.85%22%2F%3E%3Cpath%20d%3D%22M130%2082q-13%20-12%20-18%200q9%2010%2018%200%22%20fill%3D%22%23597449%22%20opacity%3D%22.85%22%2F%3E%3Cpath%20d%3D%22M132%2087q-13%20-12%20-18%200q9%2010%2018%200%22%20fill%3D%22%23597449%22%20opacity%3D%22.85%22%2F%3E%3Cpath%20d%3D%22M143%2084q-13%20-12%20-18%200q9%2010%2018%200%22%20fill%3D%22%23597449%22%20opacity%3D%22.85%22%2F%3E%3Cpath%20d%3D%22M145%2075q-13%20-12%20-18%200q9%2010%2018%200%22%20fill%3D%22%23597449%22%20opacity%3D%22.85%22%2F%3E%3Cpath%20d%3D%22M213%20108q-13%20-12%20-18%200q9%2010%2018%200%22%20fill%3D%22%23597449%22%20opacity%3D%22.85%22%2F%3E%3Cpath%20d%3D%22M177%2073q-13%20-12%20-18%200q9%2010%2018%200%22%20fill%3D%22%23597449%22%20opacity%3D%22.85%22%2F%3E%3Cpath%20d%3D%22M155%2098q-13%20-12%20-18%200q9%2010%2018%200%22%20fill%3D%22%23597449%22%20opacity%3D%22.85%22%2F%3E%3Cpath%20d%3D%22M180%20107q-13%20-12%20-18%200q9%2010%2018%200%22%20fill%3D%22%23597449%22%20opacity%3D%22.85%22%2F%3E%3Cpath%20d%3D%22M209%2087q-13%20-12%20-18%200q9%2010%2018%200%22%20fill%3D%22%23597449%22%20opacity%3D%22.85%22%2F%3E%3C%2Fsvg%3E",
+        },
+        {
+          src: "https://images.pexels.com/photos/10170013/pexels-photo-10170013.jpeg?auto=compress&cs=tinysrgb&w=1000",
+          alt: "Classic tiramisu",
+          fallback:
+            "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20360%20210%22%3E%3Crect%20width%3D%22360%22%20height%3D%22210%22%20fill%3D%22%23a9917a%22%2F%3E%3Cpath%20d%3D%22M0%20185L360%2015M0%20210L360%2040%22%20stroke%3D%22%23ffffff%22%20opacity%3D%22.12%22%20stroke-width%3D%222%22%2F%3E%3Cellipse%20cx%3D%22182%22%20cy%3D%22111%22%20rx%3D%22127%22%20ry%3D%2291%22%20fill%3D%22%23c7c4b2%22%2F%3E%3Cellipse%20cx%3D%22180%22%20cy%3D%22105%22%20rx%3D%22121%22%20ry%3D%2287%22%20fill%3D%22%23f6efdd%22%2F%3E%3Cellipse%20cx%3D%22180%22%20cy%3D%22105%22%20rx%3D%2299%22%20ry%3D%2269%22%20fill%3D%22%23e2d9bf%22%2F%3E%3Cpath%20d%3D%22M117%2066L207%2048L247%2079L247%20139L156%20160L117%20132Z%22%20fill%3D%22%238a5c39%22%2F%3E%3Cpath%20d%3D%22M117%2084L156%20111L247%2090V105L156%20126L117%2099Z%20M117%20110L156%20137L247%20116V128L156%20149L117%20124Z%22%20fill%3D%22%23efe0bc%22%2F%3E%3Cpath%20d%3D%22M117%2066L207%2048L247%2079L156%20101Z%22%20fill%3D%22%23694530%22%2F%3E%3Cpath%20d%3D%22M205%20110q-13%20-12%20-18%200q9%2010%2018%200%22%20fill%3D%22%23597449%22%20opacity%3D%22.85%22%2F%3E%3Cpath%20d%3D%22M204%2079q-13%20-12%20-18%200q9%2010%2018%200%22%20fill%3D%22%23597449%22%20opacity%3D%22.85%22%2F%3E%3Cpath%20d%3D%22M130%20105q-13%20-12%20-18%200q9%2010%2018%200%22%20fill%3D%22%23597449%22%20opacity%3D%22.85%22%2F%3E%3Cpath%20d%3D%22M197%20139q-13%20-12%20-18%200q9%2010%2018%200%22%20fill%3D%22%23597449%22%20opacity%3D%22.85%22%2F%3E%3Cpath%20d%3D%22M172%20103q-13%20-12%20-18%200q9%2010%2018%200%22%20fill%3D%22%23597449%22%20opacity%3D%22.85%22%2F%3E%3Cpath%20d%3D%22M150%20110q-13%20-12%20-18%200q9%2010%2018%200%22%20fill%3D%22%23597449%22%20opacity%3D%22.85%22%2F%3E%3Cpath%20d%3D%22M151%2084q-13%20-12%20-18%200q9%2010%2018%200%22%20fill%3D%22%23597449%22%20opacity%3D%22.85%22%2F%3E%3Cpath%20d%3D%22M142%20116q-13%20-12%20-18%200q9%2010%2018%200%22%20fill%3D%22%23597449%22%20opacity%3D%22.85%22%2F%3E%3Cpath%20d%3D%22M174%2087q-13%20-12%20-18%200q9%2010%2018%200%22%20fill%3D%22%23597449%22%20opacity%3D%22.85%22%2F%3E%3Cpath%20d%3D%22M185%20115q-13%20-12%20-18%200q9%2010%2018%200%22%20fill%3D%22%23597449%22%20opacity%3D%22.85%22%2F%3E%3Cpath%20d%3D%22M188%20129q-13%20-12%20-18%200q9%2010%2018%200%22%20fill%3D%22%23597449%22%20opacity%3D%22.85%22%2F%3E%3Cpath%20d%3D%22M216%2095q-13%20-12%20-18%200q9%2010%2018%200%22%20fill%3D%22%23597449%22%20opacity%3D%22.85%22%2F%3E%3C%2Fsvg%3E",
+        },
+        {
+          src: "https://images.pexels.com/photos/5946758/pexels-photo-5946758.jpeg?auto=compress&cs=tinysrgb&w=1000",
+          alt: "Mint lemonade",
+          fallback:
+            "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20360%20210%22%3E%3Crect%20width%3D%22360%22%20height%3D%22210%22%20fill%3D%22%23b4b99b%22%2F%3E%3Cpath%20d%3D%22M0%20185L360%2015M0%20210L360%2040%22%20stroke%3D%22%23ffffff%22%20opacity%3D%22.12%22%20stroke-width%3D%222%22%2F%3E%3Crect%20x%3D%22124%22%20y%3D%2235%22%20width%3D%22114%22%20height%3D%22146%22%20rx%3D%2221%22%20fill%3D%22%23f2e9bd%22%20stroke%3D%22%23fff9e2%22%20stroke-width%3D%226%22%2F%3E%3Crect%20x%3D%22135%22%20y%3D%2255%22%20width%3D%2292%22%20height%3D%22114%22%20rx%3D%2213%22%20fill%3D%22%23c4b853%22%20opacity%3D%22.65%22%2F%3E%3Ccircle%20cx%3D%22202%22%20cy%3D%2260%22%20r%3D%2234%22%20fill%3D%22%23e1c55b%22%20stroke%3D%22%23f7e8a6%22%20stroke-width%3D%225%22%2F%3E%3Cpath%20d%3D%22M177%2062Q185%2019%20216%2027Q226%2057%20177%2062Z%22%20fill%3D%22%23587847%22%2F%3E%3C%2Fsvg%3E",
+        },
+      ];
+      function book() {
+        scene.classList.add("book-scene");
+        let pageData = [
+          [
+            "01",
+            "Welcome to<br>Olive & Thyme",
+            "SEASONAL KITCHEN · DUBAI",
+            [
+              [
+                "From our kitchen",
+                "Mediterranean-inspired plates made for sharing, slow evenings and good company.",
+                "",
+              ],
+              [
+                "Our philosophy",
+                "Fresh ingredients, honest flavours and a little olive oil.",
+                "",
+              ],
+            ],
+            "A little taste of the Mediterranean.",
+          ],
+          [
+            "02",
+            "To begin",
+            "STARTERS",
+            [
+              [
+                "Burrata",
+                "Heirloom tomatoes, basil, extra virgin olive oil",
+                "48",
+              ],
+              ["Crispy calamari", "Lemon aioli, parsley, sea salt", "42"],
+              [
+                "Wild mushroom crostini",
+                "Garlic, thyme, whipped ricotta",
+                "36",
+              ],
+            ],
+            "Made to share",
+          ],
+          [
+            "03",
+            "From the garden",
+            "SALADS",
+            [
+              [
+                "Greek village salad",
+                "Cucumber, tomato, feta, Kalamata olives",
+                "38",
+              ],
+              [
+                "Roasted beetroot",
+                "Goat cheese, walnuts, citrus dressing",
+                "44",
+              ],
+              [
+                "Grilled halloumi",
+                "Rocket, pomegranate, lemon vinaigrette",
+                "46",
+              ],
+            ],
+            "Fresh & seasonal",
+          ],
+          [
+            "04",
+            "The main table",
+            "MAINS",
+            [
+              [
+                "Herb roasted chicken",
+                "Potato purée, seasonal greens, pan jus",
+                "78",
+              ],
+              ["Sea bass", "Lemon butter, asparagus, baby potatoes", "96"],
+              [
+                "Wild mushroom risotto",
+                "Arborio rice, parmesan, fresh thyme",
+                "72",
+              ],
+            ],
+            "From the kitchen",
+          ],
+          [
+            "05",
+            "Something sweet",
+            "DESSERTS",
+            [
+              ["Classic tiramisu", "Espresso, mascarpone, cocoa", "35"],
+              ["Lemon olive oil cake", "Vanilla cream, seasonal berries", "32"],
+              ["Dark chocolate tart", "Sea salt, crème fraîche", "38"],
+            ],
+            "A sweet finish",
+          ],
+          [
+            "06",
+            "Stay a little longer",
+            "DRINKS",
+            [
+              ["Fresh mint lemonade", "Lemon, mint, sparkling water", "24"],
+              ["Iced Spanish latte", "Espresso, milk, condensed milk", "28"],
+              ["Hibiscus cooler", "Hibiscus, orange, rosemary", "26"],
+            ],
+            "All prices in AED · Sample menu",
+          ],
+        ];
+        function page(i) {
+          let p = pageData[i],
+            photo = menuPhotos[i];
+          return `<div class="page-content menu-page"><span class="micro menu-brand">OLIVE & THYME / ${p[0]}</span><h3>${p[1]}</h3><div class="menu-section">${p[2]}</div><figure class="menu-photo" style="background-image:url('${photo.fallback}')"><img src="${photo.src}" alt="${photo.alt}" draggable="false" referrerpolicy="no-referrer" onerror="this.style.display='none'"></figure><div class="menu-items">${p[3].map((d) => `<div class="dish"><div class="dish-title"><b>${d[0]}</b><span>${d[2]}</span></div><p>${d[1]}</p></div>`).join("")}</div><div class="menu-footer">${p[4]}</div></div>`;
+        }
+        scene.innerHTML = `<div class="book"><div class="book-half left">${page(0)}</div><div class="book-half right">${page(1)}</div><div class="leaf"><div class="leaf-face front">${page(1)}</div><div class="leaf-face back">${page(2)}</div></div></div><div class="book-control"><button class="scene-button" id="bookPrev">← Previous</button><button class="scene-button" id="bookNext">Turn page →</button></div>`;
+        let n = 0,
+          busy = false,
+          left = scene.querySelector(".book-half.left"),
+          right = scene.querySelector(".book-half.right"),
+          leaf = scene.querySelector(".leaf"),
+          front = leaf.querySelector(".front"),
+          back = leaf.querySelector(".back"),
+          prev = $("bookPrev"),
+          next = $("bookNext");
+        function controls() {
+          prev.disabled = busy || n === 0;
+          next.disabled = busy || n >= 2;
+        }
+        function turn(dir) {
+          if (busy || n + dir < 0 || n + dir > 2) return;
+          busy = true;
+          controls();
+          let from = n * 2,
+            to = (n + dir) * 2;
+          if (dir > 0) {
+            front.innerHTML = page(from + 1);
+            back.innerHTML = page(to);
+            right.innerHTML = page(to + 1);
+            leaf.style.transition = "none";
+            leaf.classList.remove("flipped");
+            void leaf.offsetWidth;
+            leaf.style.transition = "";
+            leaf.classList.add("flipped");
+          } else {
+            front.innerHTML = page(to + 1);
+            back.innerHTML = page(from);
+            left.innerHTML = page(to);
+            leaf.style.transition = "none";
+            leaf.classList.add("flipped");
+            void leaf.offsetWidth;
+            leaf.style.transition = "";
+            leaf.classList.remove("flipped");
+          }
+          later(() => {
+            n += dir;
+            left.innerHTML = page(n * 2);
+            right.innerHTML = page(n * 2 + 1);
+            leaf.style.transition = "none";
+            leaf.classList.remove("flipped");
+            front.innerHTML = page(n * 2 + 1);
+            back.innerHTML = page(Math.min(5, n * 2 + 2));
+            void leaf.offsetWidth;
+            leaf.style.transition = "";
+            busy = false;
+            controls();
+          }, 1120);
+        }
+        controls();
+        let down;
+        let off = [
+          listen(prev, "click", () => turn(-1)),
+          listen(next, "click", () => turn(1)),
+          listen(scene.querySelector(".book"), "pointerdown", (e) => {
+            down = point(e)[0];
+          }),
+          listen(scene.querySelector(".book"), "pointerup", (e) => {
+            if (down === undefined) return;
+            let x = point(e)[0];
+            turn(
+              x - down > 0.07 ? -1 : x - down < -0.07 ? 1 : x > 0.5 ? 1 : -1,
+            );
+            down = undefined;
+          }),
+          listen(
+            scene,
+            "wheel",
+            (e) => {
+              e.preventDefault();
+              if (Math.abs(e.deltaY) > 3) turn(e.deltaY > 0 ? 1 : -1);
+            },
+            { passive: false },
+          ),
+        ];
+        demoRun = () => {
+          later(() => turn(1), 300);
+          later(() => turn(1), 1900);
+          later(() => turn(-1), 3500);
+        };
+        resetRun = () => {
+          n = 0;
+          busy = false;
+          leaf.style.transition = "none";
+          leaf.classList.remove("flipped");
+          left.innerHTML = page(0);
+          right.innerHTML = page(1);
+          front.innerHTML = page(1);
+          back.innerHTML = page(2);
+          void leaf.offsetWidth;
+          leaf.style.transition = "";
+          controls();
+        };
+        return () => off.forEach((f) => f());
+      }
+      const opticalLooks = [
+        {
+          name: "The Crystal Edit",
+          caption: "Lightness in every detail.",
+          url: "https://images.unsplash.com/photo-1721958080220-7fbe8e83f608?auto=format&fit=crop&w=1400&q=85",
+        },
+        {
+          name: "The Modern Edit",
+          caption: "Frames that feel like you.",
+          url: "https://images.unsplash.com/photo-1721264686579-5d3bcd19cc6d?auto=format&fit=crop&w=1400&q=85",
+        },
+        {
+          name: "The Everyday Edit",
+          caption: "A new perspective, every day.",
+          url: "https://images.pexels.com/photos/5677349/pexels-photo-5677349.jpeg?auto=compress&cs=tinysrgb&w=1400",
+        },
+      ];
+      const opticalImages = opticalLooks.map((v) => {
+        let im = new Image();
+        im.src = v.url;
+        return im;
+      });
+      function liquid() {
+        scene.classList.add("glass-scene", "optical-scene");
+        scene.innerHTML = `<div class="glass-bg"></div><div class="optical-copy"><span class="micro">VÉRA / OPTICAL STUDIO</span><h2>See the<br><i>difference.</i></h2><p>Thoughtfully designed frames for a clearer everyday.</p><div class="optical-name"></div><small class="optical-caption"></small></div><div class="glass-lens"><div class="refract"></div></div><div class="glass-dock"><button aria-label="Crystal optical frames" class="sel">01</button><button aria-label="Modern optical frames">02</button><button aria-label="Everyday optical frames">03</button></div>`;
+        let lens = scene.querySelector(".glass-lens"),
+          refract = scene.querySelector(".refract"),
+          back = scene.querySelector(".glass-bg"),
+          buttons = [...scene.querySelectorAll(".glass-dock button")],
+          art = 0,
+          pos = [0.73, 0.44];
+        let fallback = document.createElement("canvas");
+        fallback.width = 880;
+        fallback.height = 220;
+        fallback
+          .getContext("2d")
+          .drawImage(
+            canvasPoster(1000, 620, 1),
+            55,
+            282,
+            880,
+            220,
+            0,
+            0,
+            880,
+            220,
+          );
+        let fallbackURL = fallback.toDataURL();
+        function current() {
+          let im = opticalImages[art];
+          return im.complete && im.naturalWidth
+            ? {
+                url: opticalLooks[art].url,
+                ratio: im.naturalWidth / im.naturalHeight,
+              }
+            : { url: fallbackURL, ratio: 4 };
+        }
+        function move(x, y) {
+          x = Math.max(0.42, Math.min(0.92, x));
+          y = Math.max(0.13, Math.min(0.86, y));
+          pos = [x, y];
+          lens.style.left = x * 100 + "%";
+          lens.style.top = y * 100 + "%";
+          let w = stage.clientWidth,
+            h = stage.clientHeight,
+            r = back.getBoundingClientRect(),
+            sr = stage.getBoundingClientRect(),
+            bx = r.left - sr.left,
+            by = r.top - sr.top,
+            lw = lens.clientWidth * 1.4,
+            lh = lens.clientHeight * 1.4,
+            scale = 1.37,
+            im = current(),
+            bw = Math.max(r.width, r.height * im.ratio),
+            bh = bw / im.ratio;
+          back.style.backgroundImage = `url('${im.url}')`;
+          refract.style.backgroundImage = `url('${im.url}')`;
+          refract.style.backgroundSize = `${bw * scale}px ${bh * scale}px`;
+          refract.style.backgroundPosition = `${lw / 2 - (x * w - bx + (bw - r.width) / 2) * scale}px ${lh / 2 - (y * h - by + (bh - r.height) / 2) * scale}px`;
+          lens.style.borderRadius = `${32 + Math.sin(x * 10) * 8}% ${38 + Math.cos(y * 9) * 9}% ${39 + Math.cos(x * 9) * 9}% ${37 + Math.sin(y * 9) * 9}% / 43% 42% 58% 57%`;
+        }
+        function select(i) {
+          art = i;
+          buttons.forEach((b, j) => {
+            b.classList.toggle("sel", i === j);
+            b.setAttribute("aria-pressed", String(i === j));
+          });
+          scene.querySelector(".optical-name").textContent =
+            opticalLooks[i].name;
+          scene.querySelector(".optical-caption").textContent =
+            opticalLooks[i].caption;
+          scene.dataset.optical = opticalLooks[i].name;
+          move(0.73, 0.44);
+        }
+        let off = [
+          ...opticalImages.map((im) => listen(im, "load", () => move(...pos))),
+          listen(scene, "pointermove", (e) => move(...point(e))),
+          listen(scene, "pointerdown", (e) => move(...point(e))),
+          ...buttons.map((b, i) => listen(b, "click", () => select(i))),
+          listen(window, "resize", () => move(...pos)),
+        ];
+        select(0);
+        demoRun = () => {
+          anim(
+            4200,
+            (p) => {
+              let i = Math.min(2, Math.floor(p * 3));
+              if (i !== art) select(i);
+              let x = 0.73 + 0.14 * Math.sin(p * Math.PI * 5),
+                y = 0.43 + 0.21 * Math.sin(p * Math.PI * 4);
+              setCursor(x, y);
+              move(x, y);
+            },
+            () => {
+              cursor.style.display = "none";
+            },
+          );
+        };
+        resetRun = () => select(0);
+        return () => off.forEach((f) => f());
+      }
+      const cameraSVG = [
+        `<svg viewBox="0 0 300 220" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="b" x2="1" y2="1"><stop stop-color="#78766d"/><stop offset="1" stop-color="#252b28"/></linearGradient><linearGradient id="m" x2="0" y2="1"><stop stop-color="#e6dfcc"/><stop offset="1" stop-color="#807d70"/></linearGradient></defs><path d="M36 45 67 19H258L280 38V171L252 195H36Z" fill="#222823" stroke="#716f60" stroke-width="2"/><rect x="20" y="45" width="240" height="155" rx="14" fill="url(#b)" stroke="#aaa597"/><rect x="20" y="45" width="240" height="34" rx="8" fill="url(#m)"/><rect x="35" y="53" width="38" height="18" rx="3" fill="#222c2c"/><circle cx="227" cy="63" r="9" fill="#393e36"/><rect x="44" y="92" width="18" height="91" rx="5" fill="#151916"/><circle cx="151" cy="135" r="55" fill="#252923" stroke="#aaa99a" stroke-width="4"/><circle cx="151" cy="135" r="35" fill="#151d20"/><rect x="140" y="124" width="22" height="22" fill="#605e57"/><text x="88" y="68" font-size="9" fill="#31362e" font-family="Arial" letter-spacing="3">FORM 01</text></svg>`,
+        `<svg viewBox="0 0 300 220" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="s" x2="1" y2="1"><stop stop-color="#d3b798"/><stop offset="1" stop-color="#675143"/></linearGradient></defs><rect x="84" y="67" width="132" height="136" rx="9" fill="#534c42" stroke="#c1b39a" stroke-width="5"/><rect x="100" y="82" width="100" height="105" rx="4" fill="url(#s)"/><rect x="112" y="95" width="76" height="78" fill="#574853" stroke="#a0a391" stroke-width="3"/><path d="M113 99 186 168M118 170 186 105" stroke="#ddc0be" stroke-opacity=".5"/><g fill="#dac39d"><circle cx="91" cy="75" r="3"/><circle cx="209" cy="75" r="3"/><circle cx="91" cy="195" r="3"/><circle cx="209" cy="195" r="3"/></g></svg>`,
+        `<svg viewBox="0 0 300 220" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="r" x2="1" y2="1"><stop stop-color="#e1dbca"/><stop offset=".5" stop-color="#585c54"/><stop offset="1" stop-color="#c4bda8"/></linearGradient></defs><circle cx="150" cy="135" r="73" fill="#393e36" stroke="url(#r)" stroke-width="12"/><circle cx="150" cy="135" r="54" fill="#171e1a" stroke="#999887" stroke-width="3"/><g fill="#626a5e"><path d="M150 81 188 98 166 119 150 135 130 119Z"/><path d="M204 135 187 174 165 151 150 135 166 119Z"/><path d="M150 189 112 172 134 151 150 135 165 151Z"/><path d="M96 135 113 97 134 119 150 135 134 151Z"/></g><circle cx="150" cy="135" r="20" fill="#101915" stroke="#b0b6a4"/></svg>`,
+        `<svg viewBox="0 0 300 220" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="o"><stop stop-color="#8aa8a1"/><stop offset=".42" stop-color="#395f61"/><stop offset=".75" stop-color="#252f3e"/><stop offset="1" stop-color="#131c25"/></radialGradient></defs><circle cx="150" cy="135" r="66" fill="url(#o)" stroke="#c9d4c5" stroke-width="4"/><ellipse cx="132" cy="111" rx="27" ry="14" transform="rotate(-38 132 111)" fill="#d7efcd" opacity=".45"/><circle cx="150" cy="135" r="48" stroke="#d2e0bb" stroke-opacity=".4" fill="none" stroke-width="2"/></svg>`,
+        `<svg viewBox="0 0 300 220" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="h" x2="1" y2="1"><stop stop-color="#99998a"/><stop offset=".35" stop-color="#252e28"/><stop offset="1" stop-color="#62685d"/></linearGradient><radialGradient id="l"><stop stop-color="#74928f"/><stop offset=".42" stop-color="#344d53"/><stop offset="1" stop-color="#131c22"/></radialGradient></defs><circle cx="150" cy="135" r="82" fill="url(#h)" stroke="#9d9f90" stroke-width="2"/><circle cx="150" cy="135" r="68" fill="#171d19" stroke="#757c70" stroke-width="4"/><circle cx="150" cy="135" r="52" fill="url(#l)" stroke="#3e4d47" stroke-width="3"/><ellipse cx="135" cy="115" rx="22" ry="9" transform="rotate(-34 135 115)" fill="#b7ddc5" opacity=".4"/><path d="M83 100 95 90M205 90 217 100M83 171 95 181M205 181 217 171" stroke="#e5dfcc" stroke-width="3"/><text x="150" y="76" text-anchor="middle" font-size="8" fill="#e3dfd0" letter-spacing="2">50MM / F1.8</text></svg>`,
+      ];
+      function exploded() {
+        scene.classList.add("exploded-scene");
+        scene.innerHTML = `<div class="overlay-copy"><span class="micro">FORM CAMERA &nbsp; — &nbsp; SERIES 01</span><h2 class="hero-type">Precision<br><i>in every layer.</i></h2><p style="font-size:11px;max-width:140px;line-height:1.5">Discover the detail behind every image. Explore each optical component.</p></div><div class="assembly"></div><div class="explode-range"><div class="range-note"><span>Assembled</span><span>Exploded</span></div><input class="range" type="range" min="0" max="100" value="0" aria-label="Camera assembly separation"></div>`;
+        let box = scene.querySelector(".assembly"),
+          r = scene.querySelector("input"),
+          parts = [],
+          names = [
+            "Body",
+            "Sensor",
+            "Aperture",
+            "Optical glass",
+            "Lens housing",
+          ],
+          val = 0;
+        cameraSVG.forEach((svg, i) => {
+          let p = document.createElement("div");
+          p.className = "part";
+          p.innerHTML =
+            svg + `<span class="part-label">0${i + 1} · ${names[i]}</span>`;
+          box.append(p);
+          parts.push(p);
+        });
+        function set(v) {
+          val = Math.max(0, Math.min(1, v));
+          r.value = val * 100;
+          let w = stage.clientWidth,
+            h = stage.clientHeight,
+            mobile = w < 550;
+          parts.forEach((p, i) => {
+            let dx = (i - 2) * w * (mobile ? 0.1 : 0.095) * val + i * w * 0.008,
+              dy =
+                (i - 2) * h * (mobile ? -0.105 : -0.048) * val - i * h * 0.008;
+            let size = 1 - i * 0.025;
+            p.style.transform = `translate(-50%,-50%) translate(${dx}px,${dy}px) rotateY(${val * 24}deg) rotateZ(${-val * 7}deg) scale(${size})`;
+            p.querySelector(".part-label").style.opacity = val > 0.65 ? 1 : 0;
+          });
+        }
+        set(0);
+        let off = [
+          listen(r, "input", () => set(+r.value / 100)),
+          listen(
+            scene,
+            "wheel",
+            (e) => {
+              e.preventDefault();
+              set(val + e.deltaY * 0.0017);
+            },
+            { passive: false },
+          ),
+        ];
+        demoRun = () => {
+          set(1);
+          later(() => set(0), 2900);
+        };
+        resetRun = () => set(0);
+        return () => off.forEach((f) => f());
+      }
+      function spiral() {
+        scene.classList.add("spiral-scene");
+        scene.innerHTML =
+          '<div class="spiral-copy"><span class="micro">ATLAS PHOTOGRAPHY / SELECTED WORK</span><h2 class="hero-type">Life through<br><i>the lens.</i></h2></div>';
+        let cards = [],
+          angle = 0,
+          drag = false,
+          last = 0,
+          raf;
+        for (let i = 0; i < 12; i++) {
+          let el = document.createElement("div");
+          el.className = "spiral-card art";
+          el.style.backgroundImage = photoBG(i);
+          el.innerHTML = `<span>${photoSeries[i % 5][0]}</span>`;
+          scene.append(el);
+          cards.push(el);
+        }
+        function render() {
+          let w = stage.clientWidth,
+            h = stage.clientHeight,
+            mob = w < 550;
+          cards.forEach((el, i) => {
+            let theta = (i * Math.PI) / 3.1 + angle,
+              z = Math.cos(theta),
+              x = Math.sin(theta) * (mob ? w * 0.25 : w * 0.23),
+              y = (i - 5.5) * h * 0.061 + Math.sin(theta + 1) * h * 0.065;
+            let sc = 0.58 + (z + 1) * 0.25;
+            el.style.transform = `translate(-50%,-50%) translate(${x}px,${y}px) scale(${sc}) rotateY(${Math.sin(theta) * 48}deg) rotateZ(${Math.sin(theta) * 9}deg)`;
+            el.style.zIndex = Math.round((z + 1) * 10) + 1;
+            el.style.opacity = 0.32 + (z + 1) * 0.34;
+          });
+          raf = requestAnimationFrame(render);
+        }
+        render();
+        let off = [
+          listen(
+            scene,
+            "wheel",
+            (e) => {
+              e.preventDefault();
+              angle += e.deltaY * 0.008;
+            },
+            { passive: false },
+          ),
+          listen(scene, "pointerdown", (e) => {
+            drag = true;
+            last = e.clientX;
+            scene.setPointerCapture(e.pointerId);
+          }),
+          listen(scene, "pointermove", (e) => {
+            if (drag) {
+              angle += (e.clientX - last) * 0.012;
+              last = e.clientX;
+            }
+          }),
+          listen(scene, "pointerup", () => (drag = false)),
+          listen(scene, "pointercancel", () => (drag = false)),
+        ];
+        demoRun = () => {
+          let a = angle;
+          anim(4300, (p) => {
+            angle = a + p * Math.PI * 2;
+          });
+        };
+        resetRun = () => (angle = 0);
+        return () => {
+          cancelAnimationFrame(raf);
+          off.forEach((f) => f());
+        };
+      }
+      function accordion() {
+        scene.classList.add("accordion-scene");
+        scene.innerHTML =
+          '<div class="accordion-title">Where will you go next?</div><div class="acc"></div>';
+        let box = scene.querySelector(".acc"),
+          items = [],
+          off = [];
+        for (let i = 0; i < 5; i++) {
+          let e = document.createElement("button");
+          e.className = "acc-item";
+          e.style.backgroundImage = landmarkBG(i);
+          e.setAttribute("aria-label", "Expand " + landmarks[i][0]);
+          e.innerHTML = `<span>0${i + 1}<b>${landmarks[i][0]}</b><small>${landmarks[i][1]}</small></span>`;
+          box.append(e);
+          items.push(e);
+          off.push(
+            listen(e, "pointerenter", () => set(i)),
+            listen(e, "focus", () => set(i)),
+            listen(e, "click", () => set(i)),
+          );
+        }
+        function set(i) {
+          items.forEach((e, j) => {
+            e.classList.toggle("on", i === j);
+            e.setAttribute("aria-pressed", String(i === j));
+          });
+        }
+        set(0);
+        demoRun = () => {
+          [0, 1, 2, 3, 4].forEach((i) =>
+            later(() => {
+              set(i);
+              let a = items[i].getBoundingClientRect(),
+                b = stage.getBoundingClientRect();
+              setCursor((a.left + a.width / 2 - b.left) / b.width, 0.52);
+            }, i * 800),
+          );
+          later(() => (cursor.style.display = "none"), 4200);
+        };
+        resetRun = () => set(0);
+        return () => off.forEach((f) => f());
+      }
+      const builders = [
+        shatter,
+        silk,
+        pour,
+        trail,
+        book,
+        liquid,
+        exploded,
+        spiral,
+        accordion,
+      ];
+      function mount(i) {
+        gen++;
+        clearTimers();
+        cleanup();
+        idx = (i + 9) % 9;
+        scene.className = "scene";
+        scene.innerHTML = "";
+        $("name").textContent = effects[idx][0];
+        $("description").textContent = effects[idx][1];
+        $("stageName").textContent = effects[idx][0];
+        $("stageBrand").textContent = [
+          "FORM / FIELD NOTES",
+          "MAISON LUNE",
+          "ROAST & RITUAL",
+          "ELSEWHERE",
+          "OLIVE & THYME",
+          "VÉRA OPTICAL STUDIO",
+          "FORM CAMERA",
+          "ATLAS PHOTOGRAPHY",
+          "WANDERWORLD",
+        ][idx];
+        $("stageIndex").textContent =
+          String(idx + 1).padStart(2, "0") + " — 09";
+        $("hint").textContent = effects[idx][2];
+        document.querySelectorAll(".navitem").forEach((b, j) => {
+          b.classList.toggle("active", j === idx);
+          b.setAttribute("aria-current", j === idx ? "true" : "false");
+        });
+        document
+          .querySelectorAll(".progress i")
+          .forEach((b, j) => b.classList.toggle("on", j <= idx));
+        cleanup = builders[idx]();
+      }
+      function stopAuto() {
+        auto = false;
+        clearTimeout(autoTimer);
+        $("playAll").textContent = "▶ Play all";
+      }
+      function select(i) {
+        stopAuto();
+        mount(i);
+      }
+      function replay() {
+        gen++;
+        clearTimers();
+        resetRun();
+        demoRun();
+      }
+      function playSequence(i) {
+        mount(i);
+        demoRun();
+        autoTimer = setTimeout(
+          () => {
+            if (!auto) return;
+            if (i < 8) playSequence(i + 1);
+            else stopAuto();
+          },
+          i === 4 ? 5700 : 5100,
+        );
+      }
+      function toggleAll() {
+        if (auto) {
+          stopAuto();
+          gen++;
+          clearTimers();
+          resetRun();
+          return;
+        }
+        auto = true;
+        $("playAll").textContent = "■ Stop";
+        playSequence(0);
+      }
+      for (let i = 0; i < 9; i++) {
+        let b = document.createElement("button");
+        b.className = "navitem";
+        b.innerHTML = `<span class="n">0${i + 1}</span><span>${effects[i][0]}</span><span class="arr">↗</span>`;
+        b.onclick = () => select(i);
+        $("nav").append(b);
+        $("progress").append(document.createElement("i"));
+      }
+      let note = document.createElement("div");
+      note.className = "micro";
+      $("prev").onclick = () => select(idx - 1);
+      $("next").onclick = () => select(idx + 1);
+      $("reset").onclick = () => {
+        stopAuto();
+        mount(idx);
+      };
+      $("play").onclick = () => {
+        stopAuto();
+        replay();
+      };
+      $("playAll").onclick = toggleAll;
+      function record(on) {
+        document.body.classList.toggle("record", on);
+        if (on) stage.focus({ preventScroll: true });
+        else $("record").focus({ preventScroll: true });
+        requestAnimationFrame(() => {
+          let was = auto;
+          stopAuto();
+          mount(idx);
+          if (was) {
+            auto = true;
+            $("playAll").textContent = "■ Stop";
+            playSequence(idx);
+          }
+        });
+      }
+      $("record").onclick = () => record(true);
+      $("exitRecord").onclick = () => record(false);
+      window.addEventListener("keydown", (e) => {
+        if (
+          e.target.matches("input") ||
+          (e.target.matches("button") && e.key === " ")
+        )
+          return;
+        if (e.key === "ArrowRight") {
+          e.preventDefault();
+          select(idx + 1);
+        }
+        if (e.key === "ArrowLeft") {
+          e.preventDefault();
+          select(idx - 1);
+        }
+        if (e.key === " ") {
+          e.preventDefault();
+          stopAuto();
+          replay();
+        }
+        if (e.key === "Escape") {
+          if (document.body.classList.contains("record")) record(false);
+          else stopAuto();
+        }
+        if (e.key.toLowerCase() === "a") {
+          toggleAll();
+        }
+        if (e.key.toLowerCase() === "r") {
+          record(!document.body.classList.contains("record"));
+        }
+      });
+      let rt;
+      window.addEventListener("resize", () => {
+        clearTimeout(rt);
+        rt = setTimeout(() => {
+          if (!auto) mount(idx);
+        }, 180);
+      });
+      mount(0);
+    </script>
+  </body>
+</html>
